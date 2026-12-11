@@ -15,7 +15,7 @@ from typing import AsyncIterator, List, Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Column, Integer, String, create_engine, func, inspect, text
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
@@ -90,6 +90,7 @@ class Officer(Base):
     division = Column(String, nullable=False)
     campus = Column(String, nullable=False)
     whatsapp = Column(String, nullable=False)
+    pin = Column(String, nullable=False, default="1234")
 
 
 class Event(Base):
@@ -131,10 +132,25 @@ class OfficerCreate(BaseModel):
     division: Division
     campus: str = Field(..., min_length=1, max_length=120)
     whatsapp: str = Field(..., min_length=1, max_length=30)
+    pin: Optional[str] = Field(default=None, min_length=4, max_length=12)
+
+    @field_validator("pin")
+    @classmethod
+    def validate_pin(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return value
+        pin = value.strip()
+        if not pin.isdigit():
+            raise ValueError("PIN harus berupa angka.")
+        return pin
 
 
-class OfficerResponse(OfficerCreate):
+class OfficerResponse(BaseModel):
     id: int
+    name: str
+    division: Division
+    campus: str
+    whatsapp: str
 
     model_config = {"from_attributes": True}
 
@@ -185,12 +201,25 @@ class LoginRequest(BaseModel):
     access_code: Optional[str] = None
     officer_id: Optional[int] = None
     name: Optional[str] = None
+    pin: Optional[str] = None
 
 
 class LoginResponse(BaseModel):
     role: str
     message: str
     officer: Optional[OfficerResponse] = None
+
+
+class PinUpdateRequest(BaseModel):
+    old_pin: Optional[str] = None
+    new_pin: Optional[str] = None
+    reset_by_admin: bool = False
+
+
+class PinUpdateResponse(BaseModel):
+    message: str
+    id: int
+    pin: str
 
 
 class MessageResponse(BaseModel):
@@ -203,6 +232,14 @@ class MessageResponse(BaseModel):
 # ---------------------------------------------------------------------------
 def now_iso() -> str:
     return datetime.now().isoformat(timespec="seconds")
+
+
+def default_pin_from_whatsapp(whatsapp: str) -> str:
+    """PIN default = 4 digit terakhir nomor WhatsApp (fallback 1234)."""
+    digits = "".join(character for character in (whatsapp or "") if character.isdigit())
+    if len(digits) >= 4:
+        return digits[-4:]
+    return "1234"
 
 
 def get_db():
@@ -226,6 +263,31 @@ def prepare_database() -> None:
     """
     inspector = inspect(engine)
     existing_tables = set(inspector.get_table_names())
+
+    if "officers" in existing_tables:
+        officer_columns = {
+            column["name"] for column in inspector.get_columns("officers")
+        }
+        if "pin" not in officer_columns:
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "ALTER TABLE officers "
+                        "ADD COLUMN pin VARCHAR NOT NULL DEFAULT '1234'"
+                    )
+                )
+                officers = connection.execute(
+                    text("SELECT id, whatsapp FROM officers")
+                ).fetchall()
+                for officer_id, whatsapp in officers:
+                    connection.execute(
+                        text("UPDATE officers SET pin = :pin WHERE id = :id"),
+                        {
+                            "pin": default_pin_from_whatsapp(whatsapp),
+                            "id": officer_id,
+                        },
+                    )
+            print("[MIGRASI] Kolom pin ditambahkan dan diisi dari nomor WhatsApp.")
 
     if "attendances" in existing_tables:
         columns = {column["name"] for column in inspector.get_columns("attendances")}
@@ -384,7 +446,15 @@ def seed_officers() -> None:
     try:
         if db.query(Officer).count() > 0:
             return
-        db.add_all([Officer(**officer) for officer in SEED_OFFICERS])
+        db.add_all(
+            [
+                Officer(
+                    **officer,
+                    pin=default_pin_from_whatsapp(officer["whatsapp"]),
+                )
+                for officer in SEED_OFFICERS
+            ]
+        )
         db.commit()
         print(f"[SEED] {len(SEED_OFFICERS)} pelayan PCM berhasil ditambahkan.")
     finally:
@@ -564,6 +634,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Pelayan tidak ditemukan. Pilih nama yang terdaftar.",
         )
+    if not payload.pin or payload.pin.strip() != (officer.pin or ""):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="PIN Officer salah",
+        )
     return LoginResponse(
         role="officer",
         message=f"Login Officer berhasil: {officer.name}.",
@@ -612,11 +687,71 @@ def create_officer(payload: OfficerCreate, db: Session = Depends(get_db)):
         division=payload.division,
         campus=payload.campus.strip(),
         whatsapp=payload.whatsapp.strip(),
+        pin=(
+            payload.pin.strip()
+            if payload.pin
+            else default_pin_from_whatsapp(payload.whatsapp)
+        ),
     )
     db.add(officer)
     db.commit()
     db.refresh(officer)
     return officer
+
+
+@app.put(
+    "/officers/{officer_id}/pin",
+    response_model=PinUpdateResponse,
+    tags=["Officers"],
+    summary="Ganti PIN officer atau reset PIN oleh Admin BPH",
+)
+def update_officer_pin(
+    officer_id: int,
+    payload: PinUpdateRequest,
+    db: Session = Depends(get_db),
+):
+    officer = db.query(Officer).filter(Officer.id == officer_id).first()
+    if officer is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Pelayan dengan id {officer_id} tidak ditemukan.",
+        )
+
+    if payload.reset_by_admin:
+        new_pin = default_pin_from_whatsapp(officer.whatsapp)
+        officer.pin = new_pin
+        db.commit()
+        return PinUpdateResponse(
+            message=f"PIN {officer.name} berhasil direset ke PIN default.",
+            id=officer.id,
+            pin=new_pin,
+        )
+
+    if not payload.old_pin or payload.old_pin.strip() != (officer.pin or ""):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="PIN lama salah.",
+        )
+
+    new_pin = (payload.new_pin or "").strip()
+    if len(new_pin) < 4:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="PIN baru minimal 4 karakter.",
+        )
+    if not new_pin.isdigit():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="PIN baru harus berupa angka.",
+        )
+
+    officer.pin = new_pin
+    db.commit()
+    return PinUpdateResponse(
+        message="PIN berhasil diperbarui.",
+        id=officer.id,
+        pin=new_pin,
+    )
 
 
 @app.delete(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/officer_model.dart';
 import '../services/api_service.dart';
@@ -25,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _accessCodeController = TextEditingController();
+  final TextEditingController _pinController = TextEditingController();
 
   _LoginRole _role = _LoginRole.officer;
   List<OfficerModel> _officers = <OfficerModel>[];
@@ -33,6 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoadingOfficers = true;
   bool _isSubmitting = false;
   bool _obscureCode = true;
+  bool _obscurePin = true;
   String? _officerError;
 
   static const String _tagline =
@@ -48,6 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _searchController.dispose();
     _accessCodeController.dispose();
+    _pinController.dispose();
     super.dispose();
   }
 
@@ -101,7 +105,12 @@ class _LoginScreenState extends State<LoginScreen> {
       _showSnackBar('Pilih nama pelayan terlebih dahulu.', isError: true);
       return;
     }
-    await _runLogin(() => _apiService.loginOfficer(officer), '/officer');
+    final pin = _pinController.text.trim();
+    if (pin.isEmpty) {
+      _showSnackBar('Masukkan PIN Officer terlebih dahulu.', isError: true);
+      return;
+    }
+    await _runLogin(() => _apiService.loginOfficer(officer, pin), '/officer');
   }
 
   Future<void> _loginAdmin() async {
@@ -220,12 +229,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Sesi login aktif sampai Anda menekan tombol Keluar.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 10.5, color: AppColors.muted),
-                  ),
                 ],
               ),
             ),
@@ -330,6 +333,10 @@ class _LoginScreenState extends State<LoginScreen> {
             child: _buildOfficerList(filtered),
           ),
         ),
+        if (_selectedOfficer != null) ...<Widget>[
+          const SizedBox(height: 12),
+          _buildPinField(),
+        ],
         const SizedBox(height: 12),
         FilledButton.icon(
           key: const Key('login-officer-button'),
@@ -352,6 +359,58 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildPinField() {
+    return TextField(
+      key: const Key('officer-pin-field'),
+      controller: _pinController,
+      obscureText: _obscurePin,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _isSubmitting ? null : _loginOfficer(),
+      inputFormatters: <TextInputFormatter>[
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(12),
+      ],
+      decoration: InputDecoration(
+        labelText: 'PIN Officer',
+        hintText: 'Masukkan PIN (default: 4 digit terakhir WA)',
+        hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+        labelStyle: const TextStyle(fontSize: 13, color: AppColors.ink),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        prefixIcon: const Icon(Icons.password_outlined, size: 20),
+        suffixIcon: IconButton(
+          tooltip: _obscurePin ? 'Tampilkan PIN' : 'Sembunyikan PIN',
+          icon: Icon(
+            _obscurePin
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
+            size: 20,
+          ),
+          onPressed: () => setState(() => _obscurePin = !_obscurePin),
+        ),
+        filled: true,
+        fillColor: AppColors.cardSurface,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: kTegasBorder,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: kTegasBorder,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+        ),
+      ),
     );
   }
 
@@ -416,7 +475,11 @@ class _LoginScreenState extends State<LoginScreen> {
             size: 19,
             color: isSelected ? AppColors.primary : AppColors.muted,
           ),
-          onTap: () => setState(() => _selectedOfficer = officer),
+          onTap: () => setState(() {
+            _selectedOfficer = officer;
+            _pinController.clear();
+            _obscurePin = true;
+          }),
         );
       },
     );
@@ -467,36 +530,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-          decoration: BoxDecoration(
-            color: AppColors.pcmIce,
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            children: <Widget>[
-              const Icon(
-                Icons.info_outline,
-                size: 15,
-                color: AppColors.pcmBlueDeep,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Kode demo Admin BPH: pcmbph2026',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.pcmNavy.withValues(alpha: 0.85),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         FilledButton.icon(
           key: const Key('login-admin-button'),
           onPressed: _isSubmitting ? null : _loginAdmin,

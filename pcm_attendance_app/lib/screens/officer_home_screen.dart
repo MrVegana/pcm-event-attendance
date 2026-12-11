@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/officer_model.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
+import '../widgets/change_pin_dialog.dart';
 import '../widgets/pcm_logo_badge.dart';
 import '../widgets/status_badge.dart';
 import 'officer/officer_directory_tab.dart';
@@ -29,6 +30,28 @@ class _OfficerHomeScreenState extends State<OfficerHomeScreen> {
   void _logout() {
     SessionService.logout();
     Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+  }
+
+  Future<void> _changePin() async {
+    final officer = _officer;
+    if (officer == null || officer.id == null) return;
+
+    final changed = await showChangePinDialog(
+      context: context,
+      officer: officer,
+      apiService: _apiService,
+    );
+    if (changed == true && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('PIN Officer berhasil diperbarui.'),
+            backgroundColor: AppColors.hadir,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
   }
 
   @override
@@ -67,6 +90,11 @@ class _OfficerHomeScreenState extends State<OfficerHomeScreen> {
           ],
         ),
         actions: <Widget>[
+          IconButton(
+            tooltip: 'Ganti PIN',
+            onPressed: officer == null ? null : _changePin,
+            icon: const Icon(Icons.lock_reset),
+          ),
           IconButton(
             tooltip: 'Keluar',
             onPressed: _logout,

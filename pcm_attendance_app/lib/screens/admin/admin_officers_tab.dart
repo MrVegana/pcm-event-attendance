@@ -85,6 +85,51 @@ class _AdminOfficersTabState extends State<AdminOfficersTab> {
     await _loadData(showSpinner: false);
   }
 
+  Future<void> _resetPin(OfficerModel officer) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: kCardRadius,
+          side: kTegasBorder,
+        ),
+        title: const Text(
+          'Reset PIN Pelayan?',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+        ),
+        content: Text(
+          'PIN ${officer.name} akan direset ke 4 digit terakhir nomor '
+          'WhatsApp (${officer.whatsapp}).',
+          style: const TextStyle(height: 1.45),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            icon: const Icon(Icons.lock_reset, size: 18),
+            label: const Text('Reset PIN'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final newPin = await widget.apiService.updateOfficerPin(
+        officerId: officer.id!,
+        resetByAdmin: true,
+      );
+      if (!mounted) return;
+      _showSnackBar('PIN ${officer.name} direset menjadi $newPin.');
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      _showSnackBar(error.message, isError: true);
+    }
+  }
+
   Future<void> _deleteOfficer(OfficerModel officer) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -373,6 +418,15 @@ class _AdminOfficersTabState extends State<AdminOfficersTab> {
                   compact: true,
                 ),
               ],
+            ),
+            const Divider(height: 18, thickness: 1),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _resetPin(officer),
+                icon: const Icon(Icons.lock_reset, size: 17),
+                label: const Text('Reset PIN'),
+              ),
             ),
           ],
         ),

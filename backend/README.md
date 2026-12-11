@@ -44,9 +44,10 @@ Kode demo Admin BPH: **`pcmbph2026`**
 | Method | Endpoint | Keterangan |
 | --- | --- | --- |
 | `GET` | `/` | Health check |
-| `POST` | `/auth/login` | Login `admin` (access_code) atau `officer` (officer_id/name) |
+| `POST` | `/auth/login` | Login `admin` (access_code) atau `officer` (officer_id/name + **pin**) |
 | `GET` | `/officers` | Seluruh pelayan |
-| `POST` | `/officers` | Tambah pelayan |
+| `POST` | `/officers` | Tambah pelayan (PIN default: 4 digit terakhir WA) |
+| `PUT` | `/officers/{id}/pin` | Ganti PIN officer atau reset oleh Admin (`reset_by_admin: true`) |
 | `DELETE` | `/officers/{id}` | Hapus pelayan |
 | `GET` | `/events` | Seluruh kegiatan |
 | `POST` | `/events` | Tambah kegiatan |
@@ -63,6 +64,31 @@ Kode demo Admin BPH: **`pcmbph2026`**
 curl -X POST http://127.0.0.1:8000/auth/login \
   -H "Content-Type: application/json" \
   -d '{"role":"admin","access_code":"pcmbph2026"}'
+```
+
+### Contoh login officer
+
+```bash
+curl -X POST http://127.0.0.1:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"role":"officer","officer_id":1,"pin":"7890"}'
+```
+
+PIN officer default adalah **4 digit terakhir nomor WhatsApp**. Jika tidak
+cocok, API mengembalikan `401 {"detail":"PIN Officer salah"}`.
+
+### Contoh ganti / reset PIN
+
+```bash
+# Ganti PIN oleh officer
+curl -X PUT http://127.0.0.1:8000/officers/1/pin \
+  -H "Content-Type: application/json" \
+  -d '{"old_pin":"7890","new_pin":"4321"}'
+
+# Reset PIN oleh Admin BPH (kembali ke 4 digit terakhir WA)
+curl -X PUT http://127.0.0.1:8000/officers/1/pin \
+  -H "Content-Type: application/json" \
+  -d '{"reset_by_admin":true}'
 ```
 
 ### Contoh tambah kehadiran
@@ -93,6 +119,7 @@ curl -X POST http://127.0.0.1:8000/attendances \
 | `division` | String | `BPH`, `Internal`, `Eksternal`, `Pengmas`, `Litbang`, `Pelin`, `Komdigi`, `Merchandise` |
 | `campus` | String | Wajib |
 | `whatsapp` | String | Wajib |
+| `pin` | String | Default 4 digit terakhir WhatsApp (fallback `1234`); tidak dikembalikan di `GET /officers` |
 
 ### `events`
 | Kolom | Tipe | Aturan |

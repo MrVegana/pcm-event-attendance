@@ -58,7 +58,7 @@ class ApiService {
     return AuthSession.fromJson(data as Map<String, dynamic>);
   }
 
-  Future<AuthSession> loginOfficer(OfficerModel officer) async {
+  Future<AuthSession> loginOfficer(OfficerModel officer, String pin) async {
     final data = await _request(
       'POST',
       '/auth/login',
@@ -66,6 +66,7 @@ class ApiService {
         'role': 'officer',
         'officer_id': officer.id,
         'name': officer.name,
+        'pin': pin,
       },
       fallbackError: 'Gagal masuk sebagai Officer.',
     );
@@ -102,6 +103,31 @@ class ApiService {
       '/officers/$id',
       fallbackError: 'Gagal menghapus pelayan.',
     );
+  }
+
+  /// Ganti PIN oleh officer atau reset PIN oleh Admin BPH.
+  ///
+  /// Mengembalikan PIN terbaru dari server.
+  Future<String> updateOfficerPin({
+    required int officerId,
+    String? oldPin,
+    String? newPin,
+    bool resetByAdmin = false,
+  }) async {
+    final data = await _request(
+      'PUT',
+      '/officers/$officerId/pin',
+      body: <String, dynamic>{
+        'old_pin': oldPin,
+        'new_pin': newPin,
+        'reset_by_admin': resetByAdmin,
+      },
+      fallbackError: resetByAdmin
+          ? 'Gagal mereset PIN pelayan.'
+          : 'Gagal mengganti PIN.',
+    );
+    final map = data as Map<String, dynamic>;
+    return (map['pin'] as String?) ?? '';
   }
 
   // =========================================================================
