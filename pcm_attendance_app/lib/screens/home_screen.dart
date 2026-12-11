@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/attendance_model.dart';
 import '../services/api_service.dart';
 import '../widgets/attendance_card.dart';
+import '../widgets/pcm_logo_badge.dart';
 import '../widgets/status_badge.dart';
 
 /// Layar utama aplikasi.
@@ -94,8 +95,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Daftar kampus unik yang muncul di data (untuk chip filter).
   List<String> get _universityOptions {
-    final fromData = _attendances.map((item) => item.university).toSet().toList()
-      ..sort();
+    final fromData =
+        _attendances.map((item) => item.university).toSet().toList()..sort();
     return fromData;
   }
 
@@ -146,9 +147,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Buka form mode tambah, lalu refresh jika berhasil menyimpan.
   Future<void> _openAddForm() async {
-    final saved = await Navigator.of(
-      context,
-    ).pushNamed<AttendanceModel>('/form');
+    final saved = await Navigator.of(context)
+        .pushNamed<AttendanceModel>('/form');
     if (saved == null || !mounted) return;
     await _loadAttendances(showSpinner: false);
     if (!mounted) return;
@@ -157,9 +157,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Buka form mode edit dengan data awal terisi.
   Future<void> _openEditForm(AttendanceModel attendance) async {
-    final saved = await Navigator.of(
-      context,
-    ).pushNamed<AttendanceModel>('/form', arguments: attendance);
+    final saved = await Navigator.of(context)
+        .pushNamed<AttendanceModel>('/form', arguments: attendance);
     if (saved == null || !mounted) return;
     await _loadAttendances(showSpinner: false);
     if (!mounted) return;
@@ -168,9 +167,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Buka layar detail peserta.
   Future<void> _openDetail(AttendanceModel attendance) async {
-    final changed = await Navigator.of(
-      context,
-    ).pushNamed<bool>('/detail', arguments: attendance);
+    final changed = await Navigator.of(context)
+        .pushNamed<bool>('/detail', arguments: attendance);
     if (changed == true) {
       await _loadAttendances(showSpinner: false);
     }
@@ -206,27 +204,38 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 16,
+        toolbarHeight: 64,
+        leadingWidth: 62,
+        leading: const Padding(
+          padding: EdgeInsets.only(left: 14, top: 12, bottom: 12),
+          child: PcmLogoBadge(size: 38),
+        ),
+        titleSpacing: 6,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             Text(
-              isDaftarTab ? 'Daftar Hadir' : 'Rekap Kampus',
+              isDaftarTab ? 'PCM Jakarta Attendance' : 'Rekap Kampus',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 16.5,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 0.2,
+                letterSpacing: 0.1,
               ),
             ),
+            const SizedBox(height: 1),
             Text(
               isDaftarTab
-                  ? 'PCM Event Attendance'
+                  ? 'Public Campus Ministry Jakarta'
                   : 'Rekapitulasi per kampus & event',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w500,
-                color: Colors.white.withValues(alpha: 0.75),
+                color: Colors.white.withValues(alpha: 0.78),
               ),
             ),
           ],
@@ -238,6 +247,10 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.refresh),
           ),
         ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(26),
+          child: _PcmTaglineBar(),
+        ),
       ),
       body: SafeArea(
         child: isDaftarTab ? _buildDaftarHadirTab() : _buildRekapTab(),
@@ -246,14 +259,14 @@ class _HomeScreenState extends State<HomeScreen> {
         currentIndex: _currentTabIndex,
         onTap: (index) => setState(() => _currentTabIndex = index),
         type: BottomNavigationBarType.fixed,
-        backgroundColor: AppColors.cardSurface,
-        selectedItemColor: AppColors.primary,
-        unselectedItemColor: AppColors.muted,
+        backgroundColor: AppColors.primary,
+        selectedItemColor: Colors.white,
+        unselectedItemColor: const Color(0xFF9FB4D1),
         selectedFontSize: 11.5,
         unselectedFontSize: 11.5,
         selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w800),
         unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
-        elevation: 8,
+        elevation: 10,
         items: const <BottomNavigationBarItem>[
           BottomNavigationBarItem(
             icon: Icon(Icons.groups_outlined),
@@ -417,22 +430,19 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: <Color>[AppColors.primary, AppColors.primaryDark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              colors: <Color>[AppColors.pcmNavy, AppColors.pcmBlueDeep],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
             borderRadius: kCardRadius,
+            border: Border.all(color: AppColors.pcmNavyDark, width: 1.2),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  const Icon(
-                    Icons.insights,
-                    color: Colors.white,
-                    size: 18,
-                  ),
+                  const Icon(Icons.insights, color: Colors.white, size: 18),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -450,13 +460,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.accent,
+                      color: AppColors.pcmAmber,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      '$_attendanceRate% hadir',
+                      '$_attendanceRate% Hadir',
                       style: const TextStyle(
-                        color: AppColors.ink,
+                        color: AppColors.pcmNavyDark,
                         fontWeight: FontWeight.w800,
                         fontSize: 11,
                       ),
@@ -548,10 +558,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: AppColors.primary,
-            width: 1.6,
-          ),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
         ),
       ),
     );
@@ -616,14 +623,13 @@ class _HomeScreenState extends State<HomeScreen> {
             selected: isSelected,
             showCheckmark: true,
             checkmarkColor: Colors.white,
-            onSelected: (_) =>
-                setState(() => _selectedUniversity = university),
+            onSelected: (_) => setState(() => _selectedUniversity = university),
             labelStyle: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: isSelected ? Colors.white : AppColors.ink,
             ),
-            selectedColor: AppColors.ink,
+            selectedColor: AppColors.primary,
             backgroundColor: AppColors.cardSurface,
             side: const BorderSide(color: AppColors.border, width: 1.2),
             shape: RoundedRectangleBorder(
@@ -659,37 +665,38 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     // --- Rekap per universitas memakai .where() + .map() ---
-    final universities = _attendances
-        .map((item) => item.university)
-        .toSet()
-        .toList()
-      ..sort();
+    final universities =
+        _attendances.map((item) => item.university).toSet().toList()..sort();
 
-    final perUniversity = universities
-        .map(
-          (university) => _GroupRecap.fromList(
-            name: university,
-            items: _attendances
-                .where((item) => item.university == university)
-                .toList(),
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.total.compareTo(a.total));
+    final perUniversity =
+        universities
+            .map(
+              (university) => _GroupRecap.fromList(
+                name: university,
+                items: _attendances
+                    .where((item) => item.university == university)
+                    .toList(),
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.total.compareTo(a.total));
 
     // --- Rekap per event memakai .where() + .map() ---
     final events = _attendances.map((item) => item.eventName).toSet().toList()
       ..sort();
 
-    final perEvent = events
-        .map(
-          (event) => _GroupRecap.fromList(
-            name: event,
-            items: _attendances.where((item) => item.eventName == event).toList(),
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.total.compareTo(a.total));
+    final perEvent =
+        events
+            .map(
+              (event) => _GroupRecap.fromList(
+                name: event,
+                items: _attendances
+                    .where((item) => item.eventName == event)
+                    .toList(),
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.total.compareTo(a.total));
 
     return RefreshIndicator(
       onRefresh: () => _loadAttendances(showSpinner: false),
@@ -751,56 +758,74 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.cardSurface,
         borderRadius: kCardRadius,
         border: Border.all(color: AppColors.border, width: 1.2),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.analytics_outlined,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'Statistik Keseluruhan',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            color: AppColors.primary,
+            child: Row(
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: const Icon(
+                    Icons.analytics_outlined,
+                    color: AppColors.pcmBlue,
+                    size: 18,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 9),
+                const Expanded(
+                  child: Text(
+                    'Statistik Keseluruhan',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${_attendances.length} peserta',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.75),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
-          _RekapSummaryRow(
-            label: 'Total peserta tercatat',
-            value: '${_attendances.length} orang',
-          ),
-          const SizedBox(height: 8),
-          _RekapSummaryRow(
-            label: 'Tingkat kehadiran',
-            value: '$_attendanceRate%',
-          ),
-          const SizedBox(height: 8),
-          _RekapSummaryRow(
-            label: 'Kampus paling aktif',
-            value: topCount == 0 ? '-' : '$topCampus ($topCount)',
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: <Widget>[
+                _RekapSummaryRow(
+                  label: 'Total peserta tercatat',
+                  value: '${_attendances.length} orang',
+                ),
+                const SizedBox(height: 8),
+                _RekapSummaryRow(
+                  label: 'Tingkat kehadiran',
+                  value: '$_attendanceRate%',
+                ),
+                const SizedBox(height: 8),
+                _RekapSummaryRow(
+                  label: 'Kampus paling aktif',
+                  value: topCount == 0 ? '-' : '$topCampus ($topCount)',
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -940,11 +965,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Column(
         children: <Widget>[
-          const Icon(
-            Icons.search_off,
-            size: 34,
-            color: AppColors.muted,
-          ),
+          const Icon(Icons.search_off, size: 34, color: AppColors.muted),
           const SizedBox(height: 12),
           const Text(
             'Tidak Ada Peserta yang Cocok',
@@ -982,6 +1003,45 @@ class _HomeScreenState extends State<HomeScreen> {
 // ===========================================================================
 // WIDGET PENDUKUNG (private, khusus layar ini)
 // ===========================================================================
+
+/// Strip tagline misi PCM di bawah AppBar.
+///
+/// Memakai [FittedBox] agar kalimat panjang tetap utuh tanpa overflow
+/// di layar HP sempit maupun web.
+class _PcmTaglineBar extends StatelessWidget {
+  const _PcmTaglineBar();
+
+  static const String _tagline =
+      'Follow Jesus. Embrace His Mission. Change the World.';
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      height: 26,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: const BoxDecoration(
+        color: AppColors.pcmNavyDark,
+        border: Border(bottom: BorderSide(color: Color(0x334A90E2))),
+      ),
+      alignment: Alignment.center,
+      child: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          _tagline,
+          maxLines: 1,
+          style: TextStyle(
+            color: Color(0xFFBBD6F5),
+            fontSize: 10.5,
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.2,
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Kotak statistik kecil di dalam header biru.
 class _StatTile extends StatelessWidget {
@@ -1075,10 +1135,7 @@ class _SectionTitle extends StatelessWidget {
               ),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.muted,
-                ),
+                style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
               ),
             ],
           ),

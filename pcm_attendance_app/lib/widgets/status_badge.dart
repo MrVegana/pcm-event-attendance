@@ -4,15 +4,27 @@ import 'package:flutter/material.dart';
 /// PALET WARNA & TOKEN DESAIN
 /// ===========================================================================
 /// Dikumpulkan di satu tempat agar tampilan mudah diubah (live modification).
+/// Palet mengikuti identitas resmi Public Campus Ministry Jakarta.
 abstract final class AppColors {
-  static const Color ink = Color(0xFF11161F);
-  static const Color border = Colors.black87;
-  static const Color primary = Color(0xFF1B3A6B);
-  static const Color primaryDark = Color(0xFF0F2547);
-  static const Color accent = Color(0xFFE4A11B);
-  static const Color surface = Color(0xFFF5F7FB);
+  // Brand inti PCM Jakarta
+  static const Color pcmNavy = Color(0xFF0D2149);
+  static const Color pcmNavyDark = Color(0xFF081733);
+  static const Color pcmBlue = Color(0xFF4A90E2);
+  static const Color pcmBlueDeep = Color(0xFF2B6CB0);
+  static const Color pcmAmber = Color(0xFFF59E0B);
+  static const Color pcmIce = Color(0xFFF4F8FC);
+  static const Color pcmPurple = Color(0xFF7A4F9F);
+  static const Color pcmRed = Color(0xFFD63F4A);
+
+  // Token turunan yang dipakai lintas widget
+  static const Color ink = Color(0xFF0F1B33);
+  static const Color border = Color(0xFFD7E3F2);
+  static const Color primary = pcmNavy;
+  static const Color primaryDark = pcmNavyDark;
+  static const Color accent = pcmBlue;
+  static const Color surface = pcmIce;
   static const Color cardSurface = Colors.white;
-  static const Color muted = Color(0xFF5B6577);
+  static const Color muted = Color(0xFF5D6C85);
   static const Color danger = Color(0xFFB3261E);
   static const Color dangerBg = Color(0xFFFDECEA);
 
@@ -23,8 +35,8 @@ abstract final class AppColors {
   static const Color terlambatBg = Color(0xFFFFF0DA);
   static const Color izin = Color(0xFF1D5FA8);
   static const Color izinBg = Color(0xFFE4EFFC);
-  static const Color netral = Color(0xFF5B6577);
-  static const Color netralBg = Color(0xFFEDEFF4);
+  static const Color netral = Color(0xFF5D6C85);
+  static const Color netralBg = Color(0xFFEDF2F9);
 }
 
 /// Warna & ikon untuk setiap status kehadiran.

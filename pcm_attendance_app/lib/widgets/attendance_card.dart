@@ -214,11 +214,7 @@ class _AttendanceCardState extends State<AttendanceCard> {
               // ---------- Timestamp ----------
               Row(
                 children: <Widget>[
-                  const Icon(
-                    Icons.schedule,
-                    size: 13,
-                    color: AppColors.muted,
-                  ),
+                  const Icon(Icons.schedule, size: 13, color: AppColors.muted),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
@@ -296,9 +292,13 @@ class _InitialAvatar extends StatelessWidget {
       height: 42,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        gradient: const LinearGradient(
+          colors: <Color>[AppColors.pcmBlue, AppColors.pcmBlueDeep],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primaryDark, width: 1.2),
+        border: Border.all(color: AppColors.pcmBlueDeep, width: 1.2),
       ),
       child: Text(
         initials,
