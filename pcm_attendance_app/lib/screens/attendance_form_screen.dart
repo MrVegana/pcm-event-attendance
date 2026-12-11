@@ -68,7 +68,10 @@ class _AttendanceFormScreenState extends State<AttendanceFormScreen> {
     _notesController = TextEditingController(text: data?.notes ?? '');
 
     _selectedEvent = data?.eventName;
-    _selectedStatus = data?.attendanceStatus;
+    final savedStatus = data?.attendanceStatus;
+    _selectedStatus = savedStatus == null
+        ? null
+        : normalizeAttendanceStatus(savedStatus);
     _photoPath = data?.photoPath;
 
     // Mulai dari daftar event resmi PCM Jakarta.

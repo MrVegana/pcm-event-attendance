@@ -31,8 +31,8 @@ abstract final class AppColors {
   // Status kehadiran
   static const Color hadir = Color(0xFF1B7F4B);
   static const Color hadirBg = Color(0xFFE3F5EA);
-  static const Color terlambat = Color(0xFFC2650A);
-  static const Color terlambatBg = Color(0xFFFFF0DA);
+  static const Color menyusul = Color(0xFFC2650A);
+  static const Color menyusulBg = Color(0xFFFFF0DA);
   static const Color izin = Color(0xFF1D5FA8);
   static const Color izinBg = Color(0xFFE4EFFC);
   static const Color netral = Color(0xFF5D6C85);
@@ -41,12 +41,12 @@ abstract final class AppColors {
 
 /// Warna & ikon untuk setiap status kehadiran.
 ///
-/// `Hadir` = hijau, `Terlambat` = oranye, `Izin` = biru.
+/// `Hadir` = hijau, `Menyusul` = oranye, `Izin` = biru.
 abstract final class StatusStyle {
   /// Warna teks/aksen untuk sebuah status.
   static Color foreground(String status) => switch (status) {
     'Hadir' => AppColors.hadir,
-    'Terlambat' => AppColors.terlambat,
+    'Menyusul' => AppColors.menyusul,
     'Izin' => AppColors.izin,
     _ => AppColors.netral,
   };
@@ -54,7 +54,7 @@ abstract final class StatusStyle {
   /// Warna latar badge untuk sebuah status.
   static Color background(String status) => switch (status) {
     'Hadir' => AppColors.hadirBg,
-    'Terlambat' => AppColors.terlambatBg,
+    'Menyusul' => AppColors.menyusulBg,
     'Izin' => AppColors.izinBg,
     _ => AppColors.netralBg,
   };
@@ -62,7 +62,7 @@ abstract final class StatusStyle {
   /// Ikon pendamping status.
   static IconData icon(String status) => switch (status) {
     'Hadir' => Icons.check_circle_outline,
-    'Terlambat' => Icons.schedule,
+    'Menyusul' => Icons.schedule,
     'Izin' => Icons.info_outline,
     _ => Icons.help_outline,
   };

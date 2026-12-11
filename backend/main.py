@@ -139,7 +139,7 @@ def seed_database() -> None:
                 university="UMN",
                 whatsapp_number="081298765432",
                 event_name="PCM Day",
-                attendance_status="Terlambat",
+                attendance_status="Menyusul",
                 notes="Terjebak macet di Tol Janger, tiba 20 menit setelah acara mulai.",
                 photo_path=None,
                 created_at=now_iso(),

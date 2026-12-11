@@ -46,7 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'Semua',
     'Hadir',
     'Izin',
-    'Terlambat',
+    'Menyusul',
   ];
 
   @override
@@ -497,8 +497,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _StatTile(
-                      label: 'Terlambat',
-                      value: '${_countByStatus('Terlambat')}',
+                      label: 'Menyusul',
+                      value: '${_countByStatus('Menyusul')}',
                       icon: Icons.schedule,
                       color: const Color(0xFFFFC46B),
                     ),
@@ -1185,14 +1185,14 @@ class _GroupRecap {
   final String name;
   final int total;
   final int hadir;
-  final int terlambat;
+  final int menyusul;
   final int izin;
 
   const _GroupRecap({
     required this.name,
     required this.total,
     required this.hadir,
-    required this.terlambat,
+    required this.menyusul,
     required this.izin,
   });
 
@@ -1204,9 +1204,7 @@ class _GroupRecap {
     name: name,
     total: items.length,
     hadir: items.where((item) => item.attendanceStatus == 'Hadir').length,
-    terlambat: items
-        .where((item) => item.attendanceStatus == 'Terlambat')
-        .length,
+    menyusul: items.where((item) => item.attendanceStatus == 'Menyusul').length,
     izin: items.where((item) => item.attendanceStatus == 'Izin').length,
   );
 }
@@ -1314,13 +1312,13 @@ class _GroupRecapCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 2),
-                StatusBadge(status: 'Terlambat', compact: true),
+                StatusBadge(status: 'Menyusul', compact: true),
                 Text(
-                  '${recap.terlambat}',
+                  '${recap.menyusul}',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.terlambat,
+                    color: AppColors.menyusul,
                   ),
                 ),
                 const SizedBox(width: 2),

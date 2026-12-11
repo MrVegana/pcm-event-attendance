@@ -78,7 +78,7 @@ curl -X DELETE http://127.0.0.1:8000/attendances/1
 | `university` | String | Wajib |
 | `whatsapp_number` | String | Wajib |
 | `event_name` | String | Wajib |
-| `attendance_status` | String | Wajib (`Hadir` / `Izin` / `Terlambat`) |
+| `attendance_status` | String | Wajib (`Hadir` / `Izin` / `Menyusul`) |
 | `notes` | String | Opsional (nullable) |
 | `photo_path` | String | Opsional (nullable) |
 | `created_at` | String | Otomatis ISO timestamp saat dibuat |

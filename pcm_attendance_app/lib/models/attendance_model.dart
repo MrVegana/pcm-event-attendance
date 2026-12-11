@@ -1,16 +1,30 @@
-/// Nama-nama event PCM yang tersedia di dropdown form.
+/// Nama-nama event PCM Jakarta yang tersedia di dropdown form.
 ///
 /// Ubah list ini untuk menambah/mengurangi pilihan kegiatan (live modification).
 const List<String> kEventOptions = <String>[
-  'Studi Alkitab inVerse',
-  'PCM Day',
-  'Mission Trip',
-  'Pelatihan Kepemimpinan',
-  'Gathering PCM',
+  'Offline Service',
+  'PCM Care Group',
+  'Vesper',
+  'PCM Sports Day',
+  'PCM Goes To School',
 ];
 
 /// Status kehadiran yang valid.
-const List<String> kStatusOptions = <String>['Hadir', 'Terlambat', 'Izin'];
+const List<String> kStatusOptions = <String>['Hadir', 'Menyusul', 'Izin'];
+
+/// Alias status dari versi aplikasi/server sebelumnya.
+///
+/// Dipakai agar data lama tetap tampil dan bisa diedit tanpa error dropdown.
+const Map<String, String> kLegacyStatusAliases = <String, String>{
+  'Terlambat': 'Menyusul',
+};
+
+/// Menormalkan nilai status kehadiran dari API ke opsi yang berlaku saat ini.
+String normalizeAttendanceStatus(String? raw) {
+  final value = (raw ?? '').trim();
+  if (value.isEmpty) return 'Hadir';
+  return kLegacyStatusAliases[value] ?? value;
+}
 
 /// Contoh kampus untuk saran cepat pengisian asal universitas.
 const List<String> kUniversitySuggestions = <String>[
@@ -53,17 +67,20 @@ class AttendanceModel {
   ///
   /// Nilai `null` ditangani secara eksplisit supaya tidak ada
   /// `type 'Null' is not a subtype of type 'String'` saat runtime.
-  factory AttendanceModel.fromJson(Map<String, dynamic> json) => AttendanceModel(
-    id: json['id'] as int?,
-    participantName: (json['participant_name'] as String?) ?? '',
-    university: (json['university'] as String?) ?? '',
-    whatsappNumber: (json['whatsapp_number'] as String?) ?? '',
-    eventName: (json['event_name'] as String?) ?? '',
-    attendanceStatus: (json['attendance_status'] as String?) ?? 'Hadir',
-    notes: json['notes'] as String?,
-    photoPath: json['photo_path'] as String?,
-    createdAt: json['created_at'] as String?,
-  );
+  factory AttendanceModel.fromJson(Map<String, dynamic> json) =>
+      AttendanceModel(
+        id: json['id'] as int?,
+        participantName: (json['participant_name'] as String?) ?? '',
+        university: (json['university'] as String?) ?? '',
+        whatsappNumber: (json['whatsapp_number'] as String?) ?? '',
+        eventName: (json['event_name'] as String?) ?? '',
+        attendanceStatus: normalizeAttendanceStatus(
+          json['attendance_status'] as String?,
+        ),
+        notes: json['notes'] as String?,
+        photoPath: json['photo_path'] as String?,
+        createdAt: json['created_at'] as String?,
+      );
 
   /// Mengubah objek Dart menjadi JSON untuk dikirim ke backend.
   ///
