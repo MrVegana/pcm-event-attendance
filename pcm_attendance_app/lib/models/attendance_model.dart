@@ -1,21 +1,32 @@
-/// Nama-nama event PCM Jakarta yang tersedia di dropdown form.
-///
-/// Ubah list ini untuk menambah/mengurangi pilihan kegiatan (live modification).
-const List<String> kEventOptions = <String>[
+/// Daftar divisi pelayan Public Campus Ministry Jakarta.
+const List<String> kDivisions = <String>[
+  'BPH',
+  'Internal',
+  'Eksternal',
+  'Pengmas',
+  'Litbang',
+  'Pelin',
+  'Komdigi',
+  'Merchandise',
+];
+
+/// Kategori kegiatan PCM yang dipakai pada form event & absensi.
+const List<String> kEventCategories = <String>[
   'Offline Service',
+  'Rapat',
   'PCM Care Group',
   'Vesper',
   'PCM Sports Day',
   'PCM Goes To School',
-  'Rapat',
 ];
 
 /// Status kehadiran yang valid.
 const List<String> kStatusOptions = <String>['Hadir', 'Menyusul', 'Izin'];
 
-/// Alias status dari versi aplikasi/server sebelumnya.
-///
-/// Dipakai agar data lama tetap tampil dan bisa diedit tanpa error dropdown.
+/// Ambang batas kelayakan sertifikat (%).
+const double kCertificateThreshold = 75;
+
+/// Alias status dari data lama agar tetap kompatibel.
 const Map<String, String> kLegacyStatusAliases = <String, String>{
   'Terlambat': 'Menyusul',
 };
@@ -27,101 +38,98 @@ String normalizeAttendanceStatus(String? raw) {
   return kLegacyStatusAliases[value] ?? value;
 }
 
-/// Contoh kampus untuk saran cepat pengisian asal universitas.
-const List<String> kUniversitySuggestions = <String>[
-  'Matana University',
-  'UMN',
-  'UPH',
-  'Binus',
-  'Untar',
-];
-
-/// Model data tunggal untuk kehadiran peserta event PCM.
-///
-/// Class ini menjadi "kontrak" antara aplikasi Flutter dan REST API backend.
-/// Setiap field wajib nullable-aware agar aman terhadap response JSON yang
-/// kolom opsionalnya bernilai `null`.
+/// Satu catatan kehadiran pelayan pada sebuah kegiatan PCM.
 class AttendanceModel {
   final int? id;
-  final String participantName;
-  final String university;
-  final String whatsappNumber;
+  final int? officerId;
+  final String name;
+  final String division;
+  final String campus;
+  final String whatsapp;
   final String eventName;
-  final String attendanceStatus;
-  final String? notes;
+  final String status;
+  final String notes;
   final String? photoPath;
   final String? createdAt;
 
   const AttendanceModel({
     this.id,
-    required this.participantName,
-    required this.university,
-    required this.whatsappNumber,
+    this.officerId,
+    required this.name,
+    required this.division,
+    required this.campus,
+    required this.whatsapp,
     required this.eventName,
-    required this.attendanceStatus,
-    this.notes,
+    required this.status,
+    this.notes = '',
     this.photoPath,
     this.createdAt,
   });
 
-  /// Mengubah JSON dari backend menjadi objek Dart.
-  ///
-  /// Nilai `null` ditangani secara eksplisit supaya tidak ada
-  /// `type 'Null' is not a subtype of type 'String'` saat runtime.
-  factory AttendanceModel.fromJson(Map<String, dynamic> json) =>
-      AttendanceModel(
-        id: json['id'] as int?,
-        participantName: (json['participant_name'] as String?) ?? '',
-        university: (json['university'] as String?) ?? '',
-        whatsappNumber: (json['whatsapp_number'] as String?) ?? '',
-        eventName: (json['event_name'] as String?) ?? '',
-        attendanceStatus: normalizeAttendanceStatus(
-          json['attendance_status'] as String?,
-        ),
-        notes: json['notes'] as String?,
-        photoPath: json['photo_path'] as String?,
-        createdAt: json['created_at'] as String?,
-      );
+  /// Membaca JSON API baru, tetap aman untuk response versi lama.
+  factory AttendanceModel.fromJson(Map<String, dynamic> json) {
+    return AttendanceModel(
+      id: json['id'] as int?,
+      officerId: json['officer_id'] as int?,
+      name: (json['name'] ?? json['participant_name'] as String?) ?? '',
+      division: (json['division'] as String?) ?? 'Internal',
+      campus: (json['campus'] ?? json['university'] as String?) ?? '',
+      whatsapp: (json['whatsapp'] ?? json['whatsapp_number'] as String?) ?? '',
+      eventName: (json['event_name'] as String?) ?? '',
+      status: normalizeAttendanceStatus(
+        (json['status'] ?? json['attendance_status']) as String?,
+      ),
+      notes: (json['notes'] as String?) ?? '',
+      photoPath: json['photo_path'] as String?,
+      createdAt: json['created_at'] as String?,
+    );
+  }
 
-  /// Mengubah objek Dart menjadi JSON untuk dikirim ke backend.
-  ///
-  /// `id` dan `created_at` tidak dikirim karena dibuat otomatis oleh server.
-  Map<String, dynamic> toJson() => {
-    'participant_name': participantName,
-    'university': university,
-    'whatsapp_number': whatsappNumber,
+  /// Payload untuk POST/PUT /attendances.
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'officer_id': officerId,
+    'name': name,
+    'division': division,
+    'campus': campus,
+    'whatsapp': whatsapp,
     'event_name': eventName,
-    'attendance_status': attendanceStatus,
+    'status': status,
     'notes': notes,
     'photo_path': photoPath,
   };
 
-  /// Salinan objek dengan sebagian field diganti (immutable friendly).
   AttendanceModel copyWith({
     int? id,
-    String? participantName,
-    String? university,
-    String? whatsappNumber,
+    int? officerId,
+    String? name,
+    String? division,
+    String? campus,
+    String? whatsapp,
     String? eventName,
-    String? attendanceStatus,
+    String? status,
     String? notes,
     String? photoPath,
     String? createdAt,
-  }) => AttendanceModel(
-    id: id ?? this.id,
-    participantName: participantName ?? this.participantName,
-    university: university ?? this.university,
-    whatsappNumber: whatsappNumber ?? this.whatsappNumber,
-    eventName: eventName ?? this.eventName,
-    attendanceStatus: attendanceStatus ?? this.attendanceStatus,
-    notes: notes ?? this.notes,
-    photoPath: photoPath ?? this.photoPath,
-    createdAt: createdAt ?? this.createdAt,
-  );
+    bool clearPhoto = false,
+  }) {
+    return AttendanceModel(
+      id: id ?? this.id,
+      officerId: officerId ?? this.officerId,
+      name: name ?? this.name,
+      division: division ?? this.division,
+      campus: campus ?? this.campus,
+      whatsapp: whatsapp ?? this.whatsapp,
+      eventName: eventName ?? this.eventName,
+      status: status ?? this.status,
+      notes: notes ?? this.notes,
+      photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 
   /// Inisial nama untuk avatar (maksimal 2 huruf).
   String get initials {
-    final parts = participantName
+    final parts = name
         .trim()
         .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
@@ -161,5 +169,5 @@ class AttendanceModel {
 
   @override
   String toString() =>
-      'AttendanceModel(id: $id, nama: $participantName, kampus: $university)';
+      'AttendanceModel(id: $id, nama: $name, event: $eventName, status: $status)';
 }

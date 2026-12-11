@@ -1,130 +1,49 @@
 import 'package:flutter/material.dart';
 
 import '../models/attendance_model.dart';
-import '../services/api_service.dart';
+import 'photo_evidence.dart';
 import 'status_badge.dart';
 
-/// Kartu ringkas satu peserta event PCM.
+/// Kartu ringkas satu catatan kehadiran pelayan.
 ///
-/// Menampilkan identitas peserta, event, status kehadiran, nomor WhatsApp,
-/// waktu input, serta tombol aksi Detail / Edit / Hapus.
-class AttendanceCard extends StatefulWidget {
+/// Aksi Detail/Edit/Hapus dapat diatur lewat callback. Kartu ini tidak
+/// melakukan request sendiri; seluruh operasi API ditangani layar pemanggil.
+class AttendanceCard extends StatelessWidget {
   final AttendanceModel attendance;
-  final VoidCallback onTap;
-  final VoidCallback onEdit;
-
-  /// Dipanggil setelah data berhasil dihapus dari server.
-  final ValueChanged<AttendanceModel> onDeleted;
-
-  /// Opsional: dipakai untuk menyuntikkan service tiruan saat pengujian.
-  final ApiService? apiService;
+  final VoidCallback? onDetail;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final bool showPhoto;
 
   const AttendanceCard({
     super.key,
     required this.attendance,
-    required this.onTap,
-    required this.onEdit,
-    required this.onDeleted,
-    this.apiService,
+    this.onDetail,
+    this.onEdit,
+    this.onDelete,
+    this.showPhoto = false,
   });
 
   @override
-  State<AttendanceCard> createState() => _AttendanceCardState();
-}
-
-class _AttendanceCardState extends State<AttendanceCard> {
-  late final ApiService _apiService = widget.apiService ?? ApiService();
-  bool _isDeleting = false;
-
-  /// Konfirmasi AlertDialog sebelum menghapus data.
-  Future<bool> _confirmDelete() async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: kCardRadius,
-          side: kTegasBorder,
-        ),
-        title: const Text(
-          'Hapus Data Kehadiran?',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-        ),
-        content: Text(
-          'Data "${widget.attendance.participantName}" akan dihapus permanen '
-          'dari server. Tindakan ini tidak dapat dibatalkan.',
-          style: const TextStyle(height: 1.45),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFB3261E),
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            icon: const Icon(Icons.delete_outline, size: 18),
-            label: const Text('Hapus'),
-          ),
-        ],
-      ),
-    );
-    return result ?? false;
-  }
-
-  Future<void> _handleDelete() async {
-    final confirmed = await _confirmDelete();
-    if (!confirmed || !mounted) return;
-
-    setState(() => _isDeleting = true);
-    try {
-      await _apiService.deleteAttendance(widget.attendance.id!);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Data ${widget.attendance.participantName} berhasil dihapus.',
-          ),
-          backgroundColor: AppColors.hadir,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      widget.onDeleted(widget.attendance);
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.message),
-          backgroundColor: const Color(0xFFB3261E),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isDeleting = false);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final data = widget.attendance;
+    final data = attendance;
+    final hasPhoto = (data.photoPath ?? '').trim().isNotEmpty;
+    final hasActions = onDetail != null || onEdit != null || onDelete != null;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: kCardRadius,
         side: kTegasBorder,
       ),
       child: InkWell(
-        onTap: widget.onTap,
+        onTap: onDetail,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              // ---------- Baris identitas + badge status ----------
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -135,11 +54,11 @@ class _AttendanceCardState extends State<AttendanceCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          data.participantName,
+                          data.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 15.5,
+                            fontSize: 15,
                             fontWeight: FontWeight.w800,
                             color: AppColors.ink,
                             height: 1.25,
@@ -149,18 +68,18 @@ class _AttendanceCardState extends State<AttendanceCard> {
                         Row(
                           children: <Widget>[
                             const Icon(
-                              Icons.school_outlined,
-                              size: 14,
+                              Icons.account_tree_outlined,
+                              size: 13,
                               color: AppColors.muted,
                             ),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
-                                data.university,
+                                '${data.division} • ${data.campus}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 12.5,
+                                  fontSize: 12,
                                   color: AppColors.muted,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -172,13 +91,10 @@ class _AttendanceCardState extends State<AttendanceCard> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  StatusBadge(status: data.attendanceStatus),
+                  StatusBadge(status: data.status),
                 ],
               ),
-
               const SizedBox(height: 12),
-
-              // ---------- Info event & WhatsApp ----------
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
@@ -188,30 +104,55 @@ class _AttendanceCardState extends State<AttendanceCard> {
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: Colors.black.withValues(alpha: 0.08),
-                  ),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   children: <Widget>[
                     _InfoRow(
                       icon: Icons.event_outlined,
-                      label: 'Event',
+                      label: 'Kegiatan',
                       value: data.eventName,
                     ),
                     const SizedBox(height: 6),
                     _InfoRow(
                       icon: Icons.chat_outlined,
                       label: 'WhatsApp',
-                      value: data.whatsappNumber,
+                      value: data.whatsapp,
                     ),
                   ],
                 ),
               ),
-
+              if (data.notes.trim().isNotEmpty) ...<Widget>[
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Icon(
+                      Icons.sticky_note_2_outlined,
+                      size: 13,
+                      color: AppColors.muted,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        data.notes,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.muted,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              if (showPhoto && hasPhoto) ...<Widget>[
+                const SizedBox(height: 10),
+                PhotoEvidence(photoPath: data.photoPath, height: 130),
+              ],
               const SizedBox(height: 8),
-
-              // ---------- Timestamp ----------
               Row(
                 children: <Widget>[
                   const Icon(Icons.schedule, size: 13, color: AppColors.muted),
@@ -229,48 +170,44 @@ class _AttendanceCardState extends State<AttendanceCard> {
                   ),
                 ],
               ),
-
-              const Divider(height: 18, thickness: 1),
-
-              // ---------- Tombol aksi ----------
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: widget.onTap,
-                      icon: const Icon(Icons.visibility_outlined, size: 17),
-                      label: const Text('Detail'),
-                    ),
-                  ),
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: _isDeleting ? null : widget.onEdit,
-                      icon: const Icon(Icons.edit_outlined, size: 17),
-                      label: const Text('Edit'),
-                    ),
-                  ),
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: _isDeleting ? null : _handleDelete,
-                      icon: _isDeleting
-                          ? const SizedBox(
-                              width: 15,
-                              height: 15,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(
-                              Icons.delete_outline,
-                              size: 17,
-                              color: Color(0xFFB3261E),
-                            ),
-                      label: const Text(
-                        'Hapus',
-                        style: TextStyle(color: Color(0xFFB3261E)),
+              if (hasActions) ...<Widget>[
+                const Divider(height: 18, thickness: 1),
+                Row(
+                  children: <Widget>[
+                    if (onDetail != null)
+                      Expanded(
+                        child: TextButton.icon(
+                          onPressed: onDetail,
+                          icon: const Icon(Icons.visibility_outlined, size: 17),
+                          label: const Text('Detail'),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
+                    if (onEdit != null)
+                      Expanded(
+                        child: TextButton.icon(
+                          onPressed: onEdit,
+                          icon: const Icon(Icons.edit_outlined, size: 17),
+                          label: const Text('Edit'),
+                        ),
+                      ),
+                    if (onDelete != null)
+                      Expanded(
+                        child: TextButton.icon(
+                          onPressed: onDelete,
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            size: 17,
+                            color: AppColors.danger,
+                          ),
+                          label: const Text(
+                            'Hapus',
+                            style: TextStyle(color: AppColors.danger),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -279,7 +216,7 @@ class _AttendanceCardState extends State<AttendanceCard> {
   }
 }
 
-/// Avatar bulat berisi inisial nama peserta.
+/// Avatar persegi membulat berisi inisial nama pelayan.
 class _InitialAvatar extends StatelessWidget {
   final String initials;
 

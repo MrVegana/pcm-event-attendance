@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart';
 
 import 'models/attendance_model.dart';
+import 'screens/admin_home_screen.dart';
 import 'screens/attendance_detail_screen.dart';
 import 'screens/attendance_form_screen.dart';
-import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/officer_home_screen.dart';
+import 'services/session_service.dart';
 import 'widgets/status_badge.dart';
 
 void main() => runApp(const PcmAttendanceApp());
 
-/// Root widget aplikasi.
+/// Root widget aplikasi PCM Jakarta Attendance.
 ///
-/// Seluruh navigasi memakai Named Routes:
-/// * `/`       -> [HomeScreen]
-/// * `/form`   -> [AttendanceFormScreen] (arguments opsional: AttendanceModel)
-/// * `/detail` -> [AttendanceDetailScreen] (wajib arguments: AttendanceModel)
+/// Named routes:
+/// * `/`        -> [LoginScreen]
+/// * `/admin`   -> [AdminHomeScreen] (khusus peran admin)
+/// * `/officer` -> [OfficerHomeScreen] (khusus peran officer)
+/// * `/form`    -> [AttendanceFormScreen] (arguments opsional)
+/// * `/detail`  -> [AttendanceDetailScreen] (wajib arguments)
 class PcmAttendanceApp extends StatelessWidget {
   const PcmAttendanceApp({super.key});
 
@@ -98,18 +103,39 @@ class PcmAttendanceApp extends StatelessWidget {
     );
   }
 
-  /// Router Named Routes terpusat.
   Route<dynamic>? _onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case '/':
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => const HomeScreen(),
+          builder: (_) => const LoginScreen(),
+        );
+
+      case '/admin':
+        if (!SessionService.isAdmin) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const LoginScreen(),
+          );
+        }
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const AdminHomeScreen(),
+        );
+
+      case '/officer':
+        if (!SessionService.isOfficer) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const LoginScreen(),
+          );
+        }
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const OfficerHomeScreen(),
         );
 
       case '/form':
-        // arguments null  -> mode tambah (POST)
-        // arguments model -> mode edit   (PUT)
         final argument = settings.arguments;
         final attendance = argument is AttendanceModel ? argument : null;
         return MaterialPageRoute<AttendanceModel>(
@@ -125,7 +151,7 @@ class PcmAttendanceApp extends StatelessWidget {
             builder: (_) => const _InvalidRouteScreen(),
           );
         }
-        return MaterialPageRoute<bool>(
+        return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => AttendanceDetailScreen(attendance: argument),
         );
@@ -160,14 +186,16 @@ class _InvalidRouteScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Data yang dibutuhkan untuk membuka halaman ini tidak lengkap.',
+                'Halaman yang Anda tuju tidak tersedia.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: AppColors.muted),
               ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Kembali'),
+                onPressed: () =>
+                    Navigator.of(context)
+                        .pushNamedAndRemoveUntil('/', (route) => false),
+                child: const Text('Kembali ke Login'),
               ),
             ],
           ),

@@ -1,93 +1,126 @@
-# PCM Event Attendance — Backend REST API
+# PCM Jakarta Attendance — Backend REST API
 
-REST API untuk aplikasi **PCM Event Attendance** (Sistem Absensi & Manajemen
-Kehadiran Event Public Campus Ministry).
+REST API absensi pelayan **Public Campus Ministry Jakarta** dengan dua peran:
+**Portal Admin BPH** dan **Portal Officer**.
 
 Stack: **Python FastAPI + Uvicorn + SQLAlchemy + SQLite + Pydantic**
 
-## Instalasi
+## Instalasi & Menjalankan
 
 ```bash
 cd backend
 python -m venv venv
-
-# Windows
-venv\Scripts\activate
-# macOS / Linux
-source venv/bin/activate
-
+venv\Scripts\activate        # Windows
+# source venv/bin/activate   # macOS / Linux
 pip install -r requirements.txt
-```
 
-## Menjalankan Server
-
-```bash
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Server: **http://127.0.0.1:8000**
-Swagger UI: **http://127.0.0.1:8000/docs**
+* API: **http://127.0.0.1:8000**
+* Swagger UI: **http://127.0.0.1:8000/docs**
+* Database: `pcm_attendance.db`
 
-Tabel `attendances` dibuat otomatis saat startup. Jika tabel masih kosong,
-backend mengisi otomatis **4 data dummy realistis** (Matana University, UMN,
-UPH, Binus) sehingga aplikasi langsung siap diuji.
+## Migrasi & Seed Otomatis
 
-Database tersimpan pada file `pcm_attendance.db`. Hapus file tersebut untuk
-memicu ulang auto-seeding.
+Saat startup backend:
+
+1. Membuat tabel `officers`, `events`, dan `attendances` bila belum ada.
+2. Memigrasikan tabel `attendances` versi lama (`participant_name`,
+   `university`, `whatsapp_number`, `attendance_status`) ke skema baru secara
+   idempotent. Status `Terlambat` dinormalisasi menjadi `Menyusul`.
+3. Mengisi **10 pelayan** lintas divisi, **4 event** PCM, dan matriks
+   kehadiran demo bila datanya masih kosong.
+4. Menghubungkan catatan lama ke pelayan berdasarkan nama yang sama.
+
+Hapus `pcm_attendance.db` untuk memicu ulang migrasi + seed dari nol.
+
+## Kode Akses Admin
+
+Kode demo Admin BPH: **`pcmbph2026`**
 
 ## Endpoint
 
-| Method | Endpoint | Sukses | Keterangan |
-| --- | --- | --- | --- |
-| `GET` | `/` | 200 | Health check |
-| `GET` | `/attendances` | 200 | Semua data, urut terbaru |
-| `GET` | `/attendances/{id}` | 200 | Satu data / 404 jika tidak ada |
-| `POST` | `/attendances` | 201 | Tambah data baru |
-| `PUT` | `/attendances/{id}` | 200 | Perbarui data / 404 |
-| `DELETE` | `/attendances/{id}` | 200 | Hapus data / 404 |
+| Method | Endpoint | Keterangan |
+| --- | --- | --- |
+| `GET` | `/` | Health check |
+| `POST` | `/auth/login` | Login `admin` (access_code) atau `officer` (officer_id/name) |
+| `GET` | `/officers` | Seluruh pelayan |
+| `POST` | `/officers` | Tambah pelayan |
+| `DELETE` | `/officers/{id}` | Hapus pelayan |
+| `GET` | `/events` | Seluruh kegiatan |
+| `POST` | `/events` | Tambah kegiatan |
+| `PUT` | `/events/{id}` | Perbarui kegiatan |
+| `DELETE` | `/events/{id}` | Hapus kegiatan |
+| `GET` | `/attendances` | Semua catatan; filter `?officer_name=` / `?officer_id=` |
+| `POST` | `/attendances` | Tambah catatan kehadiran |
+| `PUT` | `/attendances/{id}` | Perbarui catatan kehadiran |
+| `DELETE` | `/attendances/{id}` | Hapus catatan kehadiran |
 
-### Contoh: tambah data
+### Contoh login admin
+
+```bash
+curl -X POST http://127.0.0.1:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"role":"admin","access_code":"pcmbph2026"}'
+```
+
+### Contoh tambah kehadiran
 
 ```bash
 curl -X POST http://127.0.0.1:8000/attendances \
   -H "Content-Type: application/json" \
   -d '{
-    "participant_name": "Steven Wijaya",
-    "university": "Untar",
-    "whatsapp_number": "081377788899",
-    "event_name": "Gathering PCM",
-    "attendance_status": "Hadir",
-    "notes": "Peserta baru dari Untar",
+    "officer_id": 1,
+    "name": "Yohanes Sitorus",
+    "division": "BPH",
+    "campus": "Matana University",
+    "whatsapp": "081234567890",
+    "event_name": "Vesper Natal",
+    "status": "Hadir",
+    "notes": "Hadir tepat waktu.",
     "photo_path": null
   }'
 ```
 
-### Contoh: hapus data
+## Skema Tabel
 
-```bash
-curl -X DELETE http://127.0.0.1:8000/attendances/1
-# {"message":"Data kehadiran id 1 berhasil dihapus.","id":1}
-```
-
-## Skema Tabel `attendances`
-
+### `officers`
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
 | `id` | Integer | Primary Key, Auto Increment |
-| `participant_name` | String | Wajib |
-| `university` | String | Wajib |
-| `whatsapp_number` | String | Wajib |
+| `name` | String | Wajib |
+| `division` | String | `BPH`, `Internal`, `Eksternal`, `Pengmas`, `Litbang`, `Pelin`, `Komdigi`, `Merchandise` |
+| `campus` | String | Wajib |
+| `whatsapp` | String | Wajib |
+
+### `events`
+| Kolom | Tipe | Aturan |
+| --- | --- | --- |
+| `id` | Integer | Primary Key, Auto Increment |
+| `title` | String | Wajib |
+| `category` | String | `Offline Service`, `Rapat`, `PCM Care Group`, `Vesper`, `PCM Sports Day`, `PCM Goes To School` |
+| `event_date` | String | Wajib (`YYYY-MM-DD`) |
+| `location` | String | Wajib |
+| `description` | String | Opsional |
+
+### `attendances`
+| Kolom | Tipe | Aturan |
+| --- | --- | --- |
+| `id` | Integer | Primary Key, Auto Increment |
+| `officer_id` | Integer | Opsional, relasi ke `officers.id` |
+| `name` | String | Wajib |
+| `division` | String | Wajib |
+| `campus` | String | Wajib |
+| `whatsapp` | String | Wajib |
 | `event_name` | String | Wajib |
-| `attendance_status` | String | Wajib (`Hadir` / `Izin` / `Menyusul`) |
-| `notes` | String | Opsional (nullable) |
-| `photo_path` | String | Opsional (nullable) |
-| `created_at` | String | Otomatis ISO timestamp saat dibuat |
+| `status` | String | `Hadir`, `Izin`, atau `Menyusul` |
+| `notes` | String | Default kosong |
+| `photo_path` | String | Opsional (bisa data URI base64 untuk Web & Android) |
+| `created_at` | String | Timestamp ISO 8601 |
 
 ## CORS
 
-`CORSMiddleware` dikonfigurasi `allow_origins=["*"]`, `allow_methods=["*"]`,
-`allow_headers=["*"]` sehingga dapat diakses dari:
-
-* **Flutter Web** → `http://localhost:<port>`
-* **Android Emulator** → `http://10.0.2.2:8000`
-* **Desktop / iOS Simulator** → `http://127.0.0.1:8000`
+`CORSMiddleware` memakai `allow_origins=["*"]`, `allow_methods=["*"]`, dan
+`allow_headers=["*"]` sehingga dapat diakses dari Flutter Web, Android Emulator
+(`http://10.0.2.2:8000`), desktop, maupun HP fisik di jaringan yang sama.
