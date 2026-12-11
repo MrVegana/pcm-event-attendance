@@ -7,6 +7,7 @@ const List<String> kEventOptions = <String>[
   'Vesper',
   'PCM Sports Day',
   'PCM Goes To School',
+  'Rapat',
 ];
 
 /// Status kehadiran yang valid.
