@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/attendance_model.dart';
 import 'photo_evidence.dart';
+import 'pill_badge.dart';
 import 'status_badge.dart';
 
 /// Kartu ringkas satu catatan kehadiran pelayan.
@@ -14,6 +15,7 @@ class AttendanceCard extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final bool showPhoto;
+  final bool showPhotoStatus;
 
   const AttendanceCard({
     super.key,
@@ -22,6 +24,7 @@ class AttendanceCard extends StatelessWidget {
     this.onEdit,
     this.onDelete,
     this.showPhoto = false,
+    this.showPhotoStatus = false,
   });
 
   @override
@@ -122,6 +125,17 @@ class AttendanceCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (showPhotoStatus) ...<Widget>[
+                const SizedBox(height: 8),
+                PillBadge(
+                  label: hasPhoto ? 'Ada Bukti Foto' : 'Tanpa Foto',
+                  icon: hasPhoto
+                      ? Icons.photo_camera_outlined
+                      : Icons.no_photography_outlined,
+                  background: hasPhoto ? AppColors.izinBg : AppColors.netralBg,
+                  foreground: hasPhoto ? AppColors.izin : AppColors.muted,
+                ),
+              ],
               if (data.notes.trim().isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
                 Row(

@@ -4,8 +4,9 @@ import '../../models/attendance_model.dart';
 import '../../models/attendance_stats.dart';
 import '../../models/officer_model.dart';
 import '../../services/api_service.dart';
-import '../../widgets/attendance_card.dart';
 import '../../widgets/certificate_badge.dart';
+import '../../widgets/photo_evidence.dart';
+import '../../widgets/pill_badge.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
 import '../attendance_detail_screen.dart';
@@ -76,7 +77,10 @@ class _OfficerRecapTabState extends State<OfficerRecapTab> {
   Future<void> _openDetail(AttendanceModel attendance) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => AttendanceDetailScreen(attendance: attendance),
+        builder: (_) => AttendanceDetailScreen(
+          attendance: attendance,
+          apiService: widget.apiService,
+        ),
       ),
     );
   }
@@ -132,16 +136,192 @@ class _OfficerRecapTabState extends State<OfficerRecapTab> {
                   'rekap kehadiran pribadi di sini.',
             )
           else
-            ..._attendances.map(
-              (attendance) => AttendanceCard(
-                key: ValueKey<int?>(attendance.id),
-                attendance: attendance,
-                showPhoto: true,
-                onDetail: () => _openDetail(attendance),
-              ),
-            ),
+            ..._attendances.map(_buildHistoryCard),
         ],
       ),
+    );
+  }
+
+  Widget _buildHistoryCard(AttendanceModel attendance) {
+    final hasPhoto = (attendance.photoPath ?? '').trim().isNotEmpty;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: kCardRadius,
+        side: kTegasBorder,
+      ),
+      child: InkWell(
+        onTap: () => _openDetail(attendance),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Container(
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.izinBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.pcmBlue),
+                    ),
+                    child: const Icon(
+                      Icons.event_outlined,
+                      size: 20,
+                      color: AppColors.izin,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Text(
+                      attendance.eventName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                        height: 1.25,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  StatusBadge(status: attendance.status),
+                ],
+              ),
+              const SizedBox(height: 9),
+              Row(
+                children: <Widget>[
+                  const Icon(Icons.schedule, size: 13, color: AppColors.muted),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      attendance.formattedCreatedAt,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  PillBadge(
+                    label: hasPhoto ? 'Ada Bukti Foto' : 'Tanpa Foto',
+                    icon: hasPhoto
+                        ? Icons.photo_camera_outlined
+                        : Icons.no_photography_outlined,
+                    background: hasPhoto
+                        ? AppColors.izinBg
+                        : AppColors.netralBg,
+                    foreground: hasPhoto ? AppColors.izin : AppColors.muted,
+                  ),
+                ],
+              ),
+              if (attendance.notes.trim().isNotEmpty) ...<Widget>[
+                const SizedBox(height: 8),
+                Text(
+                  attendance.notes,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.muted,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+              if (hasPhoto) ...<Widget>[
+                const SizedBox(height: 10),
+                PhotoEvidence(photoPath: attendance.photoPath, height: 120),
+              ],
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => _openDetail(attendance),
+                  icon: const Icon(Icons.visibility_outlined, size: 17),
+                  label: const Text('Detail'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCertificateProgress(AttendanceStats stats) {
+    final progress = (stats.percentage / 100).clamp(0.0, 1.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final marker = (constraints.maxWidth * 0.75 - 1)
+                .clamp(0.0, constraints.maxWidth - 2)
+                .toDouble();
+            return SizedBox(
+              height: 8,
+              child: Stack(
+                children: <Widget>[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 8,
+                      backgroundColor: Colors.white.withValues(alpha: 0.16),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        stats.eligibleForCertificate
+                            ? AppColors.hadir
+                            : AppColors.pcmAmber,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: marker,
+                    top: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 2,
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 4),
+        const Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                '0%',
+                style: TextStyle(fontSize: 9.5, color: Color(0xFFBBD6F5)),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                'Target 75%',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 9.5, color: Color(0xFFBBD6F5)),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                '100%',
+                textAlign: TextAlign.right,
+                style: TextStyle(fontSize: 9.5, color: Color(0xFFBBD6F5)),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -238,6 +418,8 @@ class _OfficerRecapTabState extends State<OfficerRecapTab> {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          _buildCertificateProgress(stats),
           const SizedBox(height: 12),
           Row(
             children: <Widget>[

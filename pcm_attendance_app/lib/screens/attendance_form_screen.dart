@@ -35,6 +35,12 @@ class _AttendanceFormScreenState extends State<AttendanceFormScreen> {
 
   bool get _isEditMode => widget.attendance != null;
 
+  String get _notesHint => switch (_selectedStatus) {
+    'Izin' => 'Tuliskan alasan izin (misal: ada jadwal kuliah/ujian)...',
+    'Menyusul' => 'Tuliskan alasan & perkiraan jam tiba...',
+    _ => 'Catatan tambahan (opsional)...',
+  };
+
   @override
   void initState() {
     super.initState();
@@ -172,189 +178,211 @@ class _AttendanceFormScreenState extends State<AttendanceFormScreen> {
         ),
       ),
       body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                _buildModeBanner(),
-                const SizedBox(height: 16),
-                _buildSectionLabel('Data Pelayan'),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: _nameController,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  validator: _validateName,
-                  decoration: _inputDecoration(
-                    label: 'Nama Pelayan *',
-                    hint: 'Contoh: Yohanes Sitorus',
-                    icon: Icons.person_outline,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _division,
-                  isExpanded: true,
-                  decoration: _inputDecoration(
-                    label: 'Divisi *',
-                    hint: 'Pilih divisi pelayan',
-                    icon: Icons.account_tree_outlined,
-                  ),
-                  items: kDivisions
-                      .map(
-                        (division) => DropdownMenuItem<String>(
-                          value: division,
-                          child: Text(division),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 800),
+            child: SizedBox(
+              width: double.infinity,
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      _buildModeBanner(),
+                      const SizedBox(height: 16),
+                      _buildSectionLabel('Data Pelayan'),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: _nameController,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        validator: _validateName,
+                        decoration: _inputDecoration(
+                          label: 'Nama Pelayan *',
+                          hint: 'Contoh: Yohanes Sitorus',
+                          icon: Icons.person_outline,
                         ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) setState(() => _division = value);
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _campusController,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  validator: _validateCampus,
-                  decoration: _inputDecoration(
-                    label: 'Asal Kampus *',
-                    hint: 'Contoh: Matana University',
-                    icon: Icons.school_outlined,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _whatsappController,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.next,
-                  inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
-                    LengthLimitingTextInputFormatter(16),
-                  ],
-                  validator: _validateWhatsapp,
-                  decoration: _inputDecoration(
-                    label: 'Nomor WhatsApp *',
-                    hint: 'Contoh: 081234567890',
-                    icon: Icons.chat_outlined,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _buildSectionLabel('Detail Kegiatan'),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedEvent,
-                  isExpanded: true,
-                  decoration: _inputDecoration(
-                    label: 'Nama Kegiatan *',
-                    hint: 'Pilih kegiatan PCM',
-                    icon: Icons.event_outlined,
-                  ),
-                  items: _eventOptions
-                      .map(
-                        (event) => DropdownMenuItem<String>(
-                          value: event,
-                          child: Text(event, overflow: TextOverflow.ellipsis),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: _division,
+                        isExpanded: true,
+                        decoration: _inputDecoration(
+                          label: 'Divisi *',
+                          hint: 'Pilih divisi pelayan',
+                          icon: Icons.account_tree_outlined,
                         ),
-                      )
-                      .toList(),
-                  onChanged: (value) => setState(() => _selectedEvent = value),
-                  validator: (value) => value == null || value.isEmpty
-                      ? 'Nama kegiatan wajib dipilih.'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedStatus,
-                  isExpanded: true,
-                  decoration: _inputDecoration(
-                    label: 'Status Kehadiran *',
-                    hint: 'Pilih status kehadiran',
-                    icon: Icons.fact_check_outlined,
-                  ),
-                  items: kStatusOptions
-                      .map(
-                        (status) => DropdownMenuItem<String>(
-                          value: status,
-                          child: Row(
-                            children: <Widget>[
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: StatusStyle.foreground(status),
-                                  shape: BoxShape.circle,
+                        items: kDivisions
+                            .map(
+                              (division) => DropdownMenuItem<String>(
+                                value: division,
+                                child: Text(division),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) setState(() => _division = value);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _campusController,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        validator: _validateCampus,
+                        decoration: _inputDecoration(
+                          label: 'Asal Kampus *',
+                          hint: 'Contoh: Matana University',
+                          icon: Icons.school_outlined,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _whatsappController,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
+                        inputFormatters: <TextInputFormatter>[
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
+                          LengthLimitingTextInputFormatter(16),
+                        ],
+                        validator: _validateWhatsapp,
+                        decoration: _inputDecoration(
+                          label: 'Nomor WhatsApp *',
+                          hint: 'Contoh: 081234567890',
+                          icon: Icons.chat_outlined,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      _buildSectionLabel('Detail Kegiatan'),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedEvent,
+                        isExpanded: true,
+                        decoration: _inputDecoration(
+                          label: 'Nama Kegiatan *',
+                          hint: 'Pilih kegiatan PCM',
+                          icon: Icons.event_outlined,
+                        ),
+                        items: _eventOptions
+                            .map(
+                              (event) => DropdownMenuItem<String>(
+                                value: event,
+                                child: Text(
+                                  event,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Text(status),
-                            ],
+                            )
+                            .toList(),
+                        onChanged: (value) =>
+                            setState(() => _selectedEvent = value),
+                        validator: (value) => value == null || value.isEmpty
+                            ? 'Nama kegiatan wajib dipilih.'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        key: const Key('status-field'),
+                        initialValue: _selectedStatus,
+                        isExpanded: true,
+                        decoration: _inputDecoration(
+                          label: 'Status Kehadiran *',
+                          hint: 'Pilih status kehadiran',
+                          icon: Icons.fact_check_outlined,
+                        ),
+                        items: kStatusOptions
+                            .map(
+                              (status) => DropdownMenuItem<String>(
+                                value: status,
+                                child: Row(
+                                  children: <Widget>[
+                                    Container(
+                                      width: 10,
+                                      height: 10,
+                                      decoration: BoxDecoration(
+                                        color: StatusStyle.foreground(status),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(status),
+                                  ],
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) =>
+                            setState(() => _selectedStatus = value),
+                        validator: (value) => value == null || value.isEmpty
+                            ? 'Status kehadiran wajib dipilih.'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('notes-field'),
+                        controller: _notesController,
+                        minLines: 3,
+                        maxLines: 5,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration:
+                            _inputDecoration(
+                              label: 'Catatan (Opsional)',
+                              hint: _notesHint,
+                              icon: Icons.sticky_note_2_outlined,
+                            ).copyWith(
+                              floatingLabelBehavior:
+                                  FloatingLabelBehavior.always,
+                            ),
+                      ),
+                      const SizedBox(height: 20),
+                      _buildSectionLabel('Bukti Foto Kehadiran (Opsional)'),
+                      const SizedBox(height: 10),
+                      AttendancePhotoField(
+                        initialValue: _photoPath,
+                        onChanged: (value) =>
+                            setState(() => _photoPath = value),
+                      ),
+                      const SizedBox(height: 26),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: _isSaving ? null : _submitForm,
+                          icon: _isSaving
+                              ? const SizedBox(
+                                  width: 17,
+                                  height: 17,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Icon(
+                                  _isEditMode
+                                      ? Icons.save_outlined
+                                      : Icons.add_task,
+                                ),
+                          label: Text(
+                            _isSaving
+                                ? 'Menyimpan...'
+                                : (_isEditMode
+                                      ? 'Simpan Perubahan'
+                                      : 'Simpan Kehadiran'),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 15),
                           ),
                         ),
-                      )
-                      .toList(),
-                  onChanged: (value) => setState(() => _selectedStatus = value),
-                  validator: (value) => value == null || value.isEmpty
-                      ? 'Status kehadiran wajib dipilih.'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _notesController,
-                  minLines: 3,
-                  maxLines: 5,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: _inputDecoration(
-                    label: 'Catatan (Opsional)',
-                    hint: 'Contoh: izin karena ujian, menyusul sesi kedua...',
-                    icon: Icons.sticky_note_2_outlined,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _buildSectionLabel('Bukti Foto Kehadiran (Opsional)'),
-                const SizedBox(height: 10),
-                AttendancePhotoField(
-                  initialValue: _photoPath,
-                  onChanged: (value) => setState(() => _photoPath = value),
-                ),
-                const SizedBox(height: 26),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _isSaving ? null : _submitForm,
-                    icon: _isSaving
-                        ? const SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Icon(
-                            _isEditMode ? Icons.save_outlined : Icons.add_task,
-                          ),
-                    label: Text(
-                      _isSaving
-                          ? 'Menyimpan...'
-                          : (_isEditMode
-                                ? 'Simpan Perubahan'
-                                : 'Simpan Kehadiran'),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5,
                       ),
-                    ),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                    ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),

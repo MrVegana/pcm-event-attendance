@@ -21,15 +21,64 @@ class AdminOfficersTab extends StatefulWidget {
 }
 
 class _AdminOfficersTabState extends State<AdminOfficersTab> {
+  final TextEditingController _searchController = TextEditingController();
+
   List<OfficerModel> _officers = <OfficerModel>[];
   List<AttendanceModel> _attendances = <AttendanceModel>[];
   bool _isLoading = true;
   String? _errorMessage;
+  String _selectedDivision = 'Semua';
+  String _selectedEligibility = 'Semua';
+  String _searchQuery = '';
+
+  static const List<String> _eligibilityFilters = <String>[
+    'Semua',
+    'Layak Sertifikat',
+    'Belum Memenuhi',
+  ];
 
   @override
   void initState() {
     super.initState();
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<OfficerModel> get _filteredOfficers {
+    final query = _searchQuery.trim().toLowerCase();
+    return _officers.where((officer) {
+      if (query.isNotEmpty && !officer.name.toLowerCase().contains(query)) {
+        return false;
+      }
+      if (_selectedDivision != 'Semua' &&
+          officer.division != _selectedDivision) {
+        return false;
+      }
+      if (_selectedEligibility != 'Semua') {
+        final eligible = _statsFor(officer).eligibleForCertificate;
+        if (_selectedEligibility == 'Layak Sertifikat' && !eligible) {
+          return false;
+        }
+        if (_selectedEligibility == 'Belum Memenuhi' && eligible) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+  }
+
+  void _resetFilters() {
+    setState(() {
+      _searchQuery = '';
+      _selectedDivision = 'Semua';
+      _selectedEligibility = 'Semua';
+      _searchController.clear();
+    });
   }
 
   Future<void> _loadData({bool showSpinner = true}) async {
@@ -211,6 +260,8 @@ class _AdminOfficersTabState extends State<AdminOfficersTab> {
       );
     }
 
+    final filtered = _filteredOfficers;
+
     return RefreshIndicator(
       onRefresh: () => _loadData(showSpinner: false),
       child: ListView(
@@ -219,13 +270,22 @@ class _AdminOfficersTabState extends State<AdminOfficersTab> {
         children: <Widget>[
           _buildHeader(),
           const SizedBox(height: 12),
-          ..._officers.map(_buildOfficerCard),
+          if (filtered.isEmpty)
+            _buildFilterEmpty()
+          else
+            ...filtered.map(_buildOfficerCard),
         ],
       ),
     );
   }
 
   Widget _buildHeader() {
+    final filteredCount = _filteredOfficers.length;
+    final hasActiveFilter =
+        _searchQuery.trim().isNotEmpty ||
+        _selectedDivision != 'Semua' ||
+        _selectedEligibility != 'Semua';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -255,6 +315,78 @@ class _AdminOfficersTabState extends State<AdminOfficersTab> {
           style: TextStyle(fontSize: 12, color: AppColors.muted),
         ),
         const SizedBox(height: 10),
+        TextField(
+          controller: _searchController,
+          onChanged: (value) => setState(() => _searchQuery = value),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'Cari nama pelayan...',
+            hintStyle: const TextStyle(fontSize: 13, color: AppColors.muted),
+            prefixIcon: const Icon(Icons.search, size: 20),
+            suffixIcon: _searchQuery.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Bersihkan pencarian',
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _searchQuery = '');
+                    },
+                  ),
+            filled: true,
+            fillColor: AppColors.cardSurface,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: kTegasBorder,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: kTegasBorder,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.6,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _buildDivisionFilters(),
+        const SizedBox(height: 8),
+        _buildEligibilityFilters(),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                'Menampilkan $filteredCount dari ${_officers.length} pelayan',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.muted,
+                ),
+              ),
+            ),
+            if (hasActiveFilter)
+              TextButton(
+                onPressed: _resetFilters,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Reset', style: TextStyle(fontSize: 12.5)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
         FilledButton.icon(
           onPressed: _openAddForm,
           icon: const Icon(Icons.person_add_alt_1, size: 18),
@@ -264,6 +396,122 @@ class _AdminOfficersTabState extends State<AdminOfficersTab> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildDivisionFilters() {
+    final options = <String>['Semua', ...kDivisions];
+    return SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: options.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final division = options[index];
+          final isSelected = _selectedDivision == division;
+          return FilterChip(
+            label: Text(division),
+            selected: isSelected,
+            showCheckmark: true,
+            checkmarkColor: Colors.white,
+            onSelected: (_) => setState(() => _selectedDivision = division),
+            labelStyle: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: isSelected ? Colors.white : AppColors.ink,
+            ),
+            selectedColor: AppColors.primary,
+            backgroundColor: AppColors.cardSurface,
+            side: const BorderSide(color: AppColors.border, width: 1.2),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildEligibilityFilters() {
+    return SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _eligibilityFilters.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final filter = _eligibilityFilters[index];
+          final isSelected = _selectedEligibility == filter;
+          final accent = switch (filter) {
+            'Layak Sertifikat' => AppColors.hadir,
+            'Belum Memenuhi' => AppColors.menyusul,
+            _ => AppColors.primary,
+          };
+          return ChoiceChip(
+            label: Text(filter),
+            selected: isSelected,
+            showCheckmark: false,
+            onSelected: (_) => setState(() => _selectedEligibility = filter),
+            labelStyle: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: isSelected ? Colors.white : AppColors.ink,
+            ),
+            selectedColor: accent,
+            backgroundColor: AppColors.cardSurface,
+            side: BorderSide(
+              color: isSelected ? accent : AppColors.border,
+              width: 1.2,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFilterEmpty() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface,
+        borderRadius: kCardRadius,
+        border: Border.all(color: AppColors.border, width: 1.2),
+      ),
+      child: Column(
+        children: <Widget>[
+          const Icon(
+            Icons.person_search_outlined,
+            size: 32,
+            color: AppColors.muted,
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Tidak Ada Pelayan yang Cocok',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Coba ubah nama, divisi, atau filter kelayakan.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _resetFilters,
+            icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
+            label: const Text('Reset Filter'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -323,15 +571,15 @@ class _AdminOfficersTabState extends State<AdminOfficersTab> {
                       const SizedBox(height: 4),
                       Row(
                         children: <Widget>[
-                          PillBadge(
-                            label: officer.division,
-                            background: AppColors.izinBg,
-                            foreground: AppColors.izin,
+                          const Icon(
+                            Icons.account_tree_outlined,
+                            size: 12,
+                            color: AppColors.muted,
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              officer.campus,
+                              '${officer.division} • ${officer.campus}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -347,7 +595,28 @@ class _AdminOfficersTabState extends State<AdminOfficersTab> {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Reset PIN',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _resetPin(officer),
+                  icon: const Icon(
+                    Icons.lock_reset,
+                    size: 20,
+                    color: AppColors.pcmBlueDeep,
+                  ),
+                ),
+                IconButton(
                   tooltip: 'Hapus pelayan',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  padding: EdgeInsets.zero,
                   onPressed: () => _deleteOfficer(officer),
                   icon: const Icon(
                     Icons.delete_outline,
@@ -418,15 +687,6 @@ class _AdminOfficersTabState extends State<AdminOfficersTab> {
                   compact: true,
                 ),
               ],
-            ),
-            const Divider(height: 18, thickness: 1),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: () => _resetPin(officer),
-                icon: const Icon(Icons.lock_reset, size: 17),
-                label: const Text('Reset PIN'),
-              ),
             ),
           ],
         ),

@@ -32,6 +32,13 @@ class _OfficerEventsTabState extends State<OfficerEventsTab> {
   List<AttendanceModel> _myAttendances = <AttendanceModel>[];
   bool _isLoading = true;
   String? _errorMessage;
+  String _eventFilter = 'Semua';
+
+  static const List<String> _eventFilters = <String>[
+    'Semua',
+    'Belum Diisi',
+    'Sudah Diisi',
+  ];
 
   @override
   void initState() {
@@ -97,6 +104,16 @@ class _OfficerEventsTabState extends State<OfficerEventsTab> {
     return _events.where((event) => _attendanceFor(event) != null).length;
   }
 
+  List<EventModel> get _filteredEvents {
+    return switch (_eventFilter) {
+      'Belum Diisi' =>
+        _events.where((event) => _attendanceFor(event) == null).toList(),
+      'Sudah Diisi' =>
+        _events.where((event) => _attendanceFor(event) != null).toList(),
+      _ => _events,
+    };
+  }
+
   Future<void> _openAttendance({
     EventModel? event,
     AttendanceModel? attendance,
@@ -119,7 +136,10 @@ class _OfficerEventsTabState extends State<OfficerEventsTab> {
   Future<void> _openDetail(AttendanceModel attendance) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => AttendanceDetailScreen(attendance: attendance),
+        builder: (_) => AttendanceDetailScreen(
+          attendance: attendance,
+          apiService: widget.apiService,
+        ),
       ),
     );
   }
@@ -134,6 +154,7 @@ class _OfficerEventsTabState extends State<OfficerEventsTab> {
     }
 
     final additional = _additionalActivities;
+    final filteredEvents = _filteredEvents;
 
     return RefreshIndicator(
       onRefresh: () => _loadData(showSpinner: false),
@@ -142,7 +163,9 @@ class _OfficerEventsTabState extends State<OfficerEventsTab> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: <Widget>[
           _buildHeader(),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
+          _buildEventFilters(),
+          const SizedBox(height: 10),
           const Text(
             'Event dari Admin',
             style: TextStyle(
@@ -159,8 +182,15 @@ class _OfficerEventsTabState extends State<OfficerEventsTab> {
                   'Belum ada event dari Admin BPH. Anda tetap bisa mencatat '
                   'kegiatan PCM tambahan melalui tombol di atas.',
             )
+          else if (filteredEvents.isEmpty)
+            _InfoBox(
+              icon: Icons.filter_alt_off_outlined,
+              message: _eventFilter == 'Belum Diisi'
+                  ? 'Semua event dari Admin sudah Anda isi.'
+                  : 'Belum ada event yang sudah Anda isi.',
+            )
           else
-            ..._events.map(_buildEventCard),
+            ...filteredEvents.map(_buildEventCard),
           const SizedBox(height: 14),
           Row(
             children: <Widget>[
@@ -198,6 +228,41 @@ class _OfficerEventsTabState extends State<OfficerEventsTab> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEventFilters() {
+    return SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _eventFilters.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final filter = _eventFilters[index];
+          final isSelected = _eventFilter == filter;
+          return ChoiceChip(
+            label: Text(filter),
+            selected: isSelected,
+            showCheckmark: false,
+            onSelected: (_) => setState(() => _eventFilter = filter),
+            labelStyle: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: isSelected ? Colors.white : AppColors.ink,
+            ),
+            selectedColor: AppColors.primary,
+            backgroundColor: AppColors.cardSurface,
+            side: BorderSide(
+              color: isSelected ? AppColors.primary : AppColors.border,
+              width: 1.2,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          );
+        },
       ),
     );
   }

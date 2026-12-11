@@ -107,16 +107,32 @@ class _OfficerHomeScreenState extends State<OfficerHomeScreen> {
         ),
       ),
       body: SafeArea(
-        child: officer == null
-            ? _buildMissingSession()
-            : IndexedStack(
-                index: _currentIndex,
-                children: <Widget>[
-                  OfficerEventsTab(officer: officer, apiService: _apiService),
-                  OfficerRecapTab(officer: officer, apiService: _apiService),
-                  OfficerDirectoryTab(apiService: _apiService),
-                ],
-              ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 800),
+            child: SizedBox.expand(
+              child: officer == null
+                  ? _buildMissingSession()
+                  : IndexedStack(
+                      index: _currentIndex,
+                      children: <Widget>[
+                        OfficerEventsTab(
+                          officer: officer,
+                          apiService: _apiService,
+                        ),
+                        OfficerRecapTab(
+                          officer: officer,
+                          apiService: _apiService,
+                        ),
+                        OfficerDirectoryTab(
+                          apiService: _apiService,
+                          currentOfficer: officer,
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
       ),
       bottomNavigationBar: officer == null
           ? null

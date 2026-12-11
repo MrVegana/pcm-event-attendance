@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../models/attendance_model.dart';
 import '../../models/event_model.dart';
+import '../../models/officer_model.dart';
 import '../../services/api_service.dart';
 import '../../widgets/pill_badge.dart';
 import '../../widgets/state_views.dart';
@@ -19,6 +21,8 @@ class AdminEventsTab extends StatefulWidget {
 
 class _AdminEventsTabState extends State<AdminEventsTab> {
   List<EventModel> _events = <EventModel>[];
+  List<OfficerModel> _officers = <OfficerModel>[];
+  List<AttendanceModel> _attendances = <AttendanceModel>[];
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -36,10 +40,16 @@ class _AdminEventsTabState extends State<AdminEventsTab> {
       });
     }
     try {
-      final data = await widget.apiService.fetchEvents();
+      final results = await Future.wait<dynamic>(<Future<dynamic>>[
+        widget.apiService.fetchEvents(),
+        widget.apiService.fetchOfficers(),
+        widget.apiService.fetchAttendances(),
+      ]);
       if (!mounted) return;
       setState(() {
-        _events = data;
+        _events = results[0] as List<EventModel>;
+        _officers = results[1] as List<OfficerModel>;
+        _attendances = results[2] as List<AttendanceModel>;
         _isLoading = false;
         _errorMessage = null;
       });
@@ -201,6 +211,19 @@ class _AdminEventsTabState extends State<AdminEventsTab> {
     );
   }
 
+  int _filledOfficerCount(EventModel event) {
+    final submitted = _attendances
+        .where((attendance) => attendance.eventName == event.title)
+        .map(
+          (attendance) =>
+              attendance.officerId?.toString() ?? attendance.name.trim(),
+        )
+        .toSet()
+        .length;
+    final total = _officers.length;
+    return submitted > total ? total : submitted;
+  }
+
   Widget _buildEventCard(EventModel event) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -274,6 +297,14 @@ class _AdminEventsTabState extends State<AdminEventsTab> {
                 ),
               ),
             ],
+            const SizedBox(height: 9),
+            PillBadge(
+              label:
+                  '${_filledOfficerCount(event)}/${_officers.length} pelayan mengisi',
+              icon: Icons.how_to_reg_outlined,
+              background: AppColors.pcmIce,
+              foreground: AppColors.pcmNavy,
+            ),
             const Divider(height: 18, thickness: 1),
             Row(
               children: <Widget>[

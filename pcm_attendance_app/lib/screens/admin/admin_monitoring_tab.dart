@@ -27,6 +27,7 @@ class _AdminMonitoringTabState extends State<AdminMonitoringTab> {
   String? _errorMessage;
   String _selectedStatus = 'Semua';
   String _selectedDivision = 'Semua';
+  String _selectedEvent = 'Semua';
   String _searchQuery = '';
 
   static const List<String> _statusFilters = <String>[
@@ -78,6 +79,17 @@ class _AdminMonitoringTabState extends State<AdminMonitoringTab> {
     }
   }
 
+  List<String> get _eventOptions {
+    final names =
+        _attendances
+            .map((item) => item.eventName)
+            .where((name) => name.trim().isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
+    return names;
+  }
+
   List<AttendanceModel> get _filteredAttendances {
     final query = _searchQuery.trim().toLowerCase();
     return _attendances
@@ -89,6 +101,10 @@ class _AdminMonitoringTabState extends State<AdminMonitoringTab> {
           (item) =>
               _selectedDivision == 'Semua' ||
               item.division == _selectedDivision,
+        )
+        .where(
+          (item) =>
+              _selectedEvent == 'Semua' || item.eventName == _selectedEvent,
         )
         .where(
           (item) =>
@@ -104,6 +120,7 @@ class _AdminMonitoringTabState extends State<AdminMonitoringTab> {
     setState(() {
       _selectedStatus = 'Semua';
       _selectedDivision = 'Semua';
+      _selectedEvent = 'Semua';
       _searchQuery = '';
       _searchController.clear();
     });
@@ -112,7 +129,10 @@ class _AdminMonitoringTabState extends State<AdminMonitoringTab> {
   Future<void> _openDetail(AttendanceModel attendance) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => AttendanceDetailScreen(attendance: attendance),
+        builder: (_) => AttendanceDetailScreen(
+          attendance: attendance,
+          apiService: widget.apiService,
+        ),
       ),
     );
   }
@@ -237,6 +257,8 @@ class _AdminMonitoringTabState extends State<AdminMonitoringTab> {
                 _buildStatusFilters(),
                 const SizedBox(height: 8),
                 _buildDivisionFilters(),
+                const SizedBox(height: 8),
+                _buildEventFilters(),
                 const SizedBox(height: 12),
                 _buildResultBar(filtered.length),
                 const SizedBox(height: 6),
@@ -252,6 +274,7 @@ class _AdminMonitoringTabState extends State<AdminMonitoringTab> {
           return AttendanceCard(
             key: ValueKey<int?>(attendance.id),
             attendance: attendance,
+            showPhotoStatus: true,
             onDetail: () => _openDetail(attendance),
             onEdit: () => _openEdit(attendance),
             onDelete: () => _deleteAttendance(attendance),
@@ -471,10 +494,62 @@ class _AdminMonitoringTabState extends State<AdminMonitoringTab> {
     );
   }
 
+  Widget _buildEventFilters() {
+    final options = <String>['Semua', ..._eventOptions];
+    return SizedBox(
+      height: 38,
+      child: Row(
+        children: <Widget>[
+          const Icon(Icons.event_outlined, size: 15, color: AppColors.muted),
+          const SizedBox(width: 5),
+          const Text(
+            'Kegiatan',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.muted,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: options.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final event = options[index];
+                final isSelected = _selectedEvent == event;
+                return FilterChip(
+                  label: Text(event),
+                  selected: isSelected,
+                  showCheckmark: true,
+                  checkmarkColor: Colors.white,
+                  onSelected: (_) => setState(() => _selectedEvent = event),
+                  labelStyle: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: isSelected ? Colors.white : AppColors.ink,
+                  ),
+                  selectedColor: AppColors.pcmBlueDeep,
+                  backgroundColor: AppColors.cardSurface,
+                  side: const BorderSide(color: AppColors.border, width: 1.2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildResultBar(int totalFiltered) {
     final hasActiveFilter =
         _selectedStatus != 'Semua' ||
         _selectedDivision != 'Semua' ||
+        _selectedEvent != 'Semua' ||
         _searchQuery.trim().isNotEmpty;
 
     return Row(
@@ -526,7 +601,7 @@ class _AdminMonitoringTabState extends State<AdminMonitoringTab> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Coba ubah kata kunci, status, atau filter divisi.',
+            'Coba ubah kata kunci, status, divisi, atau kegiatan.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: AppColors.muted),
           ),

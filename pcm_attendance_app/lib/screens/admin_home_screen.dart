@@ -73,13 +73,20 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
       ),
       body: SafeArea(
-        child: IndexedStack(
-          index: _currentIndex,
-          children: <Widget>[
-            AdminMonitoringTab(apiService: _apiService),
-            AdminEventsTab(apiService: _apiService),
-            AdminOfficersTab(apiService: _apiService),
-          ],
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 800),
+            child: SizedBox.expand(
+              child: IndexedStack(
+                index: _currentIndex,
+                children: <Widget>[
+                  AdminMonitoringTab(apiService: _apiService),
+                  AdminEventsTab(apiService: _apiService),
+                  AdminOfficersTab(apiService: _apiService),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
       bottomNavigationBar: BottomNavigationBar(
