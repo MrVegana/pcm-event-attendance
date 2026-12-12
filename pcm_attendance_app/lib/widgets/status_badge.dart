@@ -41,13 +41,15 @@ abstract final class AppColors {
 
 /// Warna & ikon untuk setiap status kehadiran.
 ///
-/// `Hadir` = hijau, `Menyusul` = oranye, `Izin` = biru.
+/// `Hadir` = hijau, `Menyusul` = oranye, `Izin` = biru,
+/// `Belum Absen` = merah (khusus tampilan rekap event).
 abstract final class StatusStyle {
   /// Warna teks/aksen untuk sebuah status.
   static Color foreground(String status) => switch (status) {
     'Hadir' => AppColors.hadir,
     'Menyusul' => AppColors.menyusul,
     'Izin' => AppColors.izin,
+    'Belum Absen' => AppColors.danger,
     _ => AppColors.netral,
   };
 
@@ -56,6 +58,7 @@ abstract final class StatusStyle {
     'Hadir' => AppColors.hadirBg,
     'Menyusul' => AppColors.menyusulBg,
     'Izin' => AppColors.izinBg,
+    'Belum Absen' => AppColors.dangerBg,
     _ => AppColors.netralBg,
   };
 
@@ -64,6 +67,7 @@ abstract final class StatusStyle {
     'Hadir' => Icons.check_circle_outline,
     'Menyusul' => Icons.schedule,
     'Izin' => Icons.info_outline,
+    'Belum Absen' => Icons.person_off_outlined,
     _ => Icons.help_outline,
   };
 }

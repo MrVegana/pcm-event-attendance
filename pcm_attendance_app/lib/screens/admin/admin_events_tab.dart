@@ -7,6 +7,7 @@ import '../../services/api_service.dart';
 import '../../widgets/pill_badge.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
+import '../event_detail_screen.dart';
 import '../event_form_screen.dart';
 
 /// Tab Kelola Event untuk Admin BPH.
@@ -66,6 +67,20 @@ class _AdminEventsTabState extends State<AdminEventsTab> {
         _errorMessage = 'Terjadi kesalahan tak terduga: $error';
       });
     }
+  }
+
+  Future<void> _openEventDetail(EventModel event) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => EventDetailScreen(
+          event: event,
+          officers: _officers,
+          attendances: _attendances,
+          apiService: widget.apiService,
+        ),
+      ),
+    );
+    if (mounted) await _loadEvents(showSpinner: false);
   }
 
   Future<void> _openForm({EventModel? event}) async {
@@ -298,16 +313,36 @@ class _AdminEventsTabState extends State<AdminEventsTab> {
               ),
             ],
             const SizedBox(height: 9),
-            PillBadge(
-              label:
-                  '${_filledOfficerCount(event)}/${_officers.length} pelayan mengisi',
-              icon: Icons.how_to_reg_outlined,
-              background: AppColors.pcmIce,
-              foreground: AppColors.pcmNavy,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Tooltip(
+                message: 'Lihat rincian pelayan event ini',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () => _openEventDetail(event),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: PillBadge(
+                      label:
+                          '${_filledOfficerCount(event)}/${_officers.length} pelayan mengisi',
+                      icon: Icons.how_to_reg_outlined,
+                      background: AppColors.pcmIce,
+                      foreground: AppColors.pcmNavy,
+                    ),
+                  ),
+                ),
+              ),
             ),
             const Divider(height: 18, thickness: 1),
             Row(
               children: <Widget>[
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: () => _openEventDetail(event),
+                    icon: const Icon(Icons.visibility_outlined, size: 17),
+                    label: const Text('Detail'),
+                  ),
+                ),
                 Expanded(
                   child: TextButton.icon(
                     onPressed: () => _openForm(event: event),
